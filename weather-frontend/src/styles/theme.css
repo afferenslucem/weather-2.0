@@ -1,0 +1,66 @@
+@font-face {
+  font-family: 'Pixelify Sans';
+  src: url('../assets/fonts/PixelifySans.ttf') format('truetype');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  --color-primary: #a3370e;
+  --color-on-primary: #fff8ee;
+  --color-secondary: #62369a;
+  --color-on-secondary: #fff8ff;
+  --color-background: #f9eadd;
+  --color-surface: #fffaf5;
+  --color-text: #2e1b38;
+  --color-text-muted: #65536d;
+  --color-border: #826988;
+  --color-success: #25633f;
+  --color-warning: #825100;
+  --color-error: #a62943;
+
+  --font-body: 'Pixelify Sans', system-ui, 'Segoe UI', sans-serif;
+  --font-display: var(--font-body);
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.5rem;
+  --text-xl: 2.5rem;
+
+  --space-4: 0.25rem;
+  --space-8: 0.5rem;
+  --space-12: 0.75rem;
+  --space-16: 1rem;
+  --space-24: 1.5rem;
+  --space-32: 2rem;
+
+  --radius-none: 0;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --shadow-sm: 2px 2px 0 #d7bfd9;
+  --shadow-md: 4px 4px 0 #d7bfd9;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --color-primary: #ffab72;
+    --color-on-primary: #30190f;
+    --color-secondary: #d7abff;
+    --color-on-secondary: #27143a;
+    --color-background: #21152c;
+    --color-surface: #332340;
+    --color-text: #fff3ec;
+    --color-text-muted: #d6bfdc;
+    --color-border: #a78ab3;
+    --color-success: #94dcb0;
+    --color-warning: #ffcc79;
+    --color-error: #ffa5b5;
+    --shadow-sm: 2px 2px 0 #100a17;
+    --shadow-md: 4px 4px 0 #100a17;
+  }
+}
