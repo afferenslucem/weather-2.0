@@ -16,6 +16,8 @@ const environmentSchema = databaseEnvironmentSchema.extend({
   OPEN_WEATHER_MAP_API_KEY: z.string(),
 });
 
-export function validateEnvironment(environment: Record<string, unknown>) {
+export function validateEnvironment(
+  environment: Record<string, unknown>,
+): z.infer<typeof environmentSchema> {
   return environmentSchema.parse(environment);
 }

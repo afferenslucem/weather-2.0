@@ -1,8 +1,44 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": ["@stylistic/eslint-plugin"],
   "rules": {
+    "@stylistic/padded-blocks": ["error", "never"],
+    "@stylistic/padding-line-between-statements": [
+      "error",
+      {
+        "blankLine": "always",
+        "prev": { "selector": ":matches(BlockStatement, SwitchCase, StaticBlock) > *" },
+        "next": "*"
+      },
+      {
+        "blankLine": "any",
+        "prev": { "selector": "VariableDeclaration, ExpressionStatement[expression.type='CallExpression'], ExpressionStatement[expression.type='AwaitExpression'][expression.argument.type='CallExpression']" },
+        "next": { "selector": "VariableDeclaration, ExpressionStatement[expression.type='CallExpression'], ExpressionStatement[expression.type='AwaitExpression'][expression.argument.type='CallExpression']" }
+      },
+      {
+        "blankLine": "always",
+        "prev": "*",
+        "next": ["return", "if", "for", "while", "do", "switch", "try", "class", "throw", "break", "continue"]
+      },
+      {
+        "blankLine": "always",
+        "prev": "*",
+        "next": { "selector": ":matches(ExportNamedDeclaration, ExportDefaultDeclaration):has(> ClassDeclaration), VariableDeclaration:has(> VariableDeclarator > NewExpression), ExpressionStatement:has(> NewExpression, > AssignmentExpression > NewExpression)" }
+      }
+    ],
     "typescript/no-explicit-any": "off",
-    "typescript/no-floating-promises": "error"
+    "typescript/no-floating-promises": "error",
+    "typescript/explicit-member-accessibility": [
+      "error",
+      {
+        "accessibility": "off",
+        "overrides": { "methods": "explicit", "accessors": "explicit" }
+      }
+    ],
+    "typescript/explicit-function-return-type": [
+      "error",
+      { "allowExpressions": true }
+    ]
   },
   "env": {
     "node": true

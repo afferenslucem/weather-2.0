@@ -1,0 +1,62 @@
+# ~/.codex/rules/default.rules
+
+# ---------- GIT: коммиты и ветки ----------
+prefix_rule(
+    pattern = ["git", ["status", "diff", "log", "show", "branch", "add", "commit", "switch", "checkout", "restore"]],
+    decision = "allow",
+    justification = "Обычная работа с коммитами и ветками.",
+)
+# создание ветки (git switch -c / git checkout -b) покрыто правилом выше
+# удаление веток: -d удаляет только слитые, -D принудительно
+prefix_rule(
+    pattern = ["git", "branch", ["-d", "--delete"]],
+    decision = "allow",
+    justification = "Безопасное удаление уже слитой ветки.",
+)
+prefix_rule(
+    pattern = ["git", "branch", "-D"],
+    decision = "prompt",
+    justification = "Принудительное удаление ветки может потерять коммиты.",
+)
+
+# опасное git: спрашивать или запрещать
+prefix_rule(pattern = ["git", "push"], decision = "prompt")
+prefix_rule(pattern = ["git", "reset", "--hard"], decision = "prompt")
+prefix_rule(pattern = ["git", "clean"], decision = "prompt")
+prefix_rule(
+    pattern = ["git", "push", ["--force", "-f"]],
+    decision = "forbidden",
+    justification = "Принудительный push запрещён.",
+)
+
+# ---------- DOCKER COMPOSE ----------
+prefix_rule(
+    pattern = ["docker", "compose", ["up", "down", "start", "stop", "restart", "ps", "logs", "build"]],
+    decision = "allow",
+    justification = "Запуск и остановка контейнеров через compose.",
+)
+# старый вариант docker-compose
+prefix_rule(
+    pattern = ["docker-compose", ["up", "down", "start", "stop", "restart", "ps", "logs", "build"]],
+    decision = "allow",
+)
+# удаление томов стирает данные
+prefix_rule(
+    pattern = ["docker", "compose", "down", ["-v", "--volumes"]],
+    decision = "prompt",
+    justification = "Удаляет тома с данными.",
+)
+
+# ---------- NPM ----------
+prefix_rule(
+    pattern = ["npm", ["install", "i", "ci", "uninstall", "remove", "rm", "test", "start", "stop"]],
+    decision = "allow",
+    justification = "Установка и удаление пакетов, тесты, запуск.",
+)
+prefix_rule(
+    pattern = ["npm", "run", ["lint", "build", "test", "start", "stop", "dev"]],
+    decision = "allow",
+    justification = "Скрипты из package.json.",
+)
+prefix_rule(pattern = ["npm", "publish"], decision = "forbidden",
+            justification = "Публикация пакетов запрещена.")

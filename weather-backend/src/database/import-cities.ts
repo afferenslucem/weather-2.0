@@ -57,12 +57,16 @@ const insertCitiesSql = `
   JOIN saved_coordinates USING (lat, lon)
 `;
 
-function parseCities(file: Buffer) {
+function parseCities(file: Buffer): {
+  cities: CityImportRow[];
+  skippedCount: number;
+} {
   const entries = z.array(z.unknown()).parse(JSON.parse(file.toString('utf8')));
   const cities: CityImportRow[] = [];
 
   for (const entry of entries) {
     const result = citySchema.safeParse(entry);
+
     if (!result.success) continue;
 
     const { name, country, coord } = result.data;
@@ -72,18 +76,24 @@ function parseCities(file: Buffer) {
   return { cities, skippedCount: entries.length - cities.length };
 }
 
-async function importCities(cities: CityImportRow[], digest: string) {
+async function importCities(
+  cities: CityImportRow[],
+  digest: string,
+): Promise<boolean> {
   await dataSource.initialize();
+
   try {
     return await dataSource.transaction(async (manager) => {
       const registeredImports: unknown[] = await manager.query(
         registerImportSql,
         [digest],
       );
+
       if (registeredImports.length === 0) return false;
 
       for (let offset = 0; offset < cities.length; offset += batchSize) {
         const batch = cities.slice(offset, offset + batchSize);
+
         await manager.query(insertCitiesSql, [JSON.stringify(batch)]);
       }
 

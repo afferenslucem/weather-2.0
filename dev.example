@@ -1,5 +1,5 @@
 WEATHER_DB_HOST=127.0.0.1
-WEATHER_DB_PORT=5432
+WEATHER_DB_PORT=45432
 WEATHER_DB_NAME=weather
 WEATHER_DB_USER=weather-owner
 # Store the database password as Base64.

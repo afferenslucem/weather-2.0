@@ -1,4 +1,27 @@
 services:
+  backend:
+    build:
+      context: ./weather-backend
+    environment:
+      WEATHER_DB_HOST: postgres
+      WEATHER_DB_PORT: '5432'
+      WEATHER_DB_NAME: ${WEATHER_DB_NAME:-weather}
+      WEATHER_DB_USER: ${WEATHER_DB_USER:-weather-owner}
+      WEATHER_DB_PASSWORD: ${WEATHER_DB_PASSWORD:?Set WEATHER_DB_PASSWORD in .env}
+      OPEN_WEATHER_MAP_API_KEY: ${OPEN_WEATHER_MAP_API_KEY:-}
+      PASSWORD_PEPPER: ${PASSWORD_PEPPER:-}
+    ports:
+      - '127.0.0.1:43000:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'node', '-e', 'fetch("http://127.0.0.1:3000/").then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+
   postgres:
     image: postgres:17-alpine
     entrypoint:
@@ -19,7 +42,7 @@ services:
       WEATHER_DB_NAME: ${WEATHER_DB_NAME:-weather}
       WEATHER_DB_PASSWORD: ${WEATHER_DB_PASSWORD:?Set WEATHER_DB_PASSWORD in .env}
     ports:
-      - '127.0.0.1:5432:5432'
+      - '127.0.0.1:45432:5432'
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./docker/postgres/init.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
