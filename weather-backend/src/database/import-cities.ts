@@ -4,71 +4,104 @@ import { resolve } from 'node:path';
 import { z } from 'zod';
 import dataSource from './data-source.js';
 
+const cityListPath = resolve(import.meta.dirname, '../../../city.list.json');
+const batchSize = 5000;
+
 const citySchema = z.object({
   name: z
     .string()
-    .refine(
-      (name) =>
-        name.trim().length > 0 &&
-      Array.from(name).length <= 256 &&
-        !name.includes('\0'),
-    ),
+    .refine((name) => name.trim().length > 0)
+    .refine((name) => Array.from(name).length <= 256)
+    .refine((name) => !name.includes('\0')),
   country: z
     .string()
-    .length(2)
-    .regex(/^[A-Z]{2}$/),
+    .regex(/^[A-Z]{2}$/)
+    .length(2),
   coord: z.object({ lon: z.number(), lat: z.number() }),
 });
 
-const file = await readFile(
-  resolve(import.meta.dirname, '../../../city.list.json'),
-);
-const digest = createHash('sha256').update(file).digest('hex');
-const entries = z.array(z.unknown()).parse(JSON.parse(file.toString('utf8')));
-const cities = entries.flatMap((entry) => {
-  const parsed = citySchema.safeParse(entry);
-  if (!parsed.success) return [];
+interface CityImportRow {
+  name: string;
+  country: string;
+  lon: number;
+  lat: number;
+}
 
-  const { name, country, coord } = parsed.data;
-  return [{ name, country, ...coord }];
-});
+const registerImportSql = `
+  INSERT INTO "city_import" ("digest")
+  VALUES ($1)
+  ON CONFLICT DO NOTHING
+  RETURNING "digest"
+`;
 
-await dataSource.initialize();
-try {
-  const imported = await dataSource.transaction(async (manager) => {
-    const claimed: unknown[] = await manager.query(
-      'INSERT INTO "city_import" ("digest") VALUES ($1) ON CONFLICT DO NOTHING RETURNING "digest"',
-      [digest],
-    );
-    if (claimed.length === 0) return false;
+const insertCitiesSql = `
+  WITH city_rows AS MATERIALIZED (
+    SELECT name, country, lon, lat
+    FROM jsonb_to_recordset($1::jsonb) AS source(
+      name text,
+      country text,
+      lon double precision,
+      lat double precision
+    )
+  ), saved_coordinates AS (
+    INSERT INTO "coordinate" ("lat", "lon")
+    SELECT DISTINCT lat, lon
+    FROM city_rows
+    ORDER BY lat, lon
+    ON CONFLICT ("lat", "lon") DO UPDATE SET "lon" = EXCLUDED."lon"
+    RETURNING "id", "lat", "lon"
+  )
+  INSERT INTO "city" ("name", "country", "coordinateId")
+  SELECT city_rows.name, city_rows.country, saved_coordinates.id
+  FROM city_rows
+  JOIN saved_coordinates USING (lat, lon)
+`;
 
-    const batchSize = 5000;
-    for (let offset = 0; offset < cities.length; offset += batchSize) {
-      await manager.query(
-        `WITH input AS MATERIALIZED (
-           SELECT name, country, lon, lat,
-                  nextval(pg_get_serial_sequence('"coordinate"', 'id')) AS coordinate_id
-           FROM jsonb_to_recordset($1::jsonb)
-             AS entries(name text, country text, lon double precision, lat double precision)
-         ), inserted_coordinates AS (
-           INSERT INTO "coordinate" ("id", "lon", "lat")
-           SELECT coordinate_id, lon, lat FROM input
-           RETURNING "id"
-         )
-         INSERT INTO "city" ("name", "country", "coordinateId")
-         SELECT input.name, input.country, coordinates.id
-         FROM input JOIN inserted_coordinates AS coordinates ON coordinates.id = input.coordinate_id`,
-        [JSON.stringify(cities.slice(offset, offset + batchSize))],
+function parseCities(file: Buffer) {
+  const entries = z.array(z.unknown()).parse(JSON.parse(file.toString('utf8')));
+  const cities: CityImportRow[] = [];
+
+  for (const entry of entries) {
+    const result = citySchema.safeParse(entry);
+    if (!result.success) continue;
+
+    const { name, country, coord } = result.data;
+    cities.push({ name, country, lon: coord.lon, lat: coord.lat });
+  }
+
+  return { cities, skippedCount: entries.length - cities.length };
+}
+
+async function importCities(cities: CityImportRow[], digest: string) {
+  await dataSource.initialize();
+  try {
+    return await dataSource.transaction(async (manager) => {
+      const registeredImports: unknown[] = await manager.query(
+        registerImportSql,
+        [digest],
       );
-    }
-    return true;
-  });
+      if (registeredImports.length === 0) return false;
 
+      for (let offset = 0; offset < cities.length; offset += batchSize) {
+        const batch = cities.slice(offset, offset + batchSize);
+        await manager.query(insertCitiesSql, [JSON.stringify(batch)]);
+      }
+
+      return true;
+    });
+  } finally {
+    await dataSource.destroy();
+  }
+}
+
+const file = await readFile(cityListPath);
+const digest = createHash('sha256').update(file).digest('hex');
+const { cities, skippedCount } = parseCities(file);
+
+if (await importCities(cities, digest)) {
   console.log(
-    imported
-      ? `Imported ${cities.length} cities. Skipped ${entries.length - cities.length} invalid entries.`
-      : 'This city.list.json has already been imported.',
+    `Imported ${cities.length} cities. Skipped ${skippedCount} invalid entries.`,
   );
-} finally {
-  await dataSource.destroy();
+} else {
+  console.log('This city.list.json has already been imported.');
 }

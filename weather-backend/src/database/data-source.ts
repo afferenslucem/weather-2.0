@@ -19,7 +19,7 @@ export default new DataSource({
   port: config.WEATHER_DB_PORT,
   username: config.WEATHER_DB_USER,
   password: config.WEATHER_DB_PASSWORD,
-  database: 'weather',
+  database: config.WEATHER_DB_NAME,
   entities: [City, Coordinate],
   migrations: [resolve(import.meta.dirname, 'migrations/*.js')],
   synchronize: false,
