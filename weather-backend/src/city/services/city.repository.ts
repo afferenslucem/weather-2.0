@@ -13,10 +13,10 @@ export class CityRepository {
     private readonly coordinates: CoordinatesService,
   ) {}
 
-  public findByIdWithCoordinates(id: number): Promise<CityDTO | null> {
+  public findById(id: number, relations = false): Promise<CityDTO | null> {
     return this.dataSource.manager.findOne(City, {
       where: { id },
-      relations: { coordinates: true },
+      relations: { coordinates: relations },
     });
   }
 

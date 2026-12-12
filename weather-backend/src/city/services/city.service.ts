@@ -10,7 +10,7 @@ export class CityService {
   ) {}
 
   public async getCoordinates(id: number): Promise<CoordinateDTO> {
-    const city = await this.repository.findByIdWithCoordinates(id);
+    const city = await this.repository.findById(id, true);
 
     if (!city?.coordinates) {
       throw new NotFoundException(`City ${id} not found`);

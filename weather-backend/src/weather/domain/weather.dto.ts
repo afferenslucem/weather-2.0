@@ -96,12 +96,6 @@ class WeatherSnapshotDTO {
   @Expose()
   @Type(() => PrecipitationDTO)
   public snow?: PrecipitationDTO;
-
-  @Expose()
-  @Transform(({ obj }) => approximateMoonPhase((obj as { dt: number }).dt), {
-    toClassOnly: true,
-  })
-  public moonPhase: number;
 }
 
 export class CurrentWeatherDTO extends WeatherSnapshotDTO {
@@ -126,13 +120,4 @@ export class WeatherForecastDTO {
   @Expose({ name: 'city' })
   @Type(() => ForecastLocationTimesDTO)
   public locationTimes: ForecastLocationTimesDTO;
-}
-
-function approximateMoonPhase(timestamp: number): number {
-  // Average synodic period, anchored to the new moon on January 6, 2000.
-  const referenceNewMoonSeconds = Date.UTC(2000, 0, 6, 18, 14) / 1000;
-  const synodicPeriodSeconds = 29.530588853 * 86400;
-  const cycles = (timestamp - referenceNewMoonSeconds) / synodicPeriodSeconds;
-
-  return cycles - Math.floor(cycles);
 }

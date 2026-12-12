@@ -53,7 +53,7 @@ Set `OPEN_WEATHER_MAP_API_KEY` in the repository root `.env`.
 
 Both routes use the saved coordinates for the city ID in the path. An invalid ID returns 400, and an unknown city returns 404.
 
-Temperatures are in Celsius, wind speeds are in meters per second, and timestamps are in Unix seconds. The UTC offset is in seconds. Weather descriptions are in Russian, and `iconCode` matches the filenames in the frontend weather assets. Each observation and forecast period includes an approximate `moonPhase` on a scale from 0 (new moon) to 1 (next new moon), with 0.5 representing a full moon.
+See the [weather module README](src/weather/README.md) for the response fields, units, and icon codes.
 
 ## Run tests
 
