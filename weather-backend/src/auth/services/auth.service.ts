@@ -1,5 +1,9 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import type { Config } from '../../config/environment.ts';
@@ -15,14 +19,39 @@ export class AuthService {
   private cachedCredentialsHash: Buffer | undefined;
 
   constructor(
-    private readonly config: ConfigService<Config>,
-    private readonly jwt: JwtService,
+    @Inject(ConfigService) private readonly config: ConfigService<Config>,
+    @Inject(JwtService) private readonly jwt: JwtService,
   ) {
     this.credentials = this.loadCredentials();
   }
 
+  public verifyToken(token: string): boolean {
+    const config = this.readSigningConfig();
+
+    if (!config) {
+      return false;
+    }
+
+    try {
+      const { sub, exp } = this.jwt.verify<{ sub?: unknown; exp?: unknown }>(
+        token,
+        { algorithms: ['HS256'], secret: config.salt },
+      );
+
+      return sub === config.username && Number.isFinite(exp);
+    } catch {
+      return false;
+    }
+  }
+
   public login(authorization: string | undefined): string | undefined {
-    const { username, salt } = this.validateAuthConfig();
+    const config = this.readSigningConfig();
+
+    if (!config) {
+      throw new ServiceUnavailableException('Authentication is not configured');
+    }
+
+    const { username, salt } = config;
     const credentials = this.readBasicAuthHeader(authorization);
 
     if (!credentials) {
@@ -41,12 +70,12 @@ export class AuthService {
     );
   }
 
-  private validateAuthConfig(): TokenSigningConfig {
+  private readSigningConfig(): TokenSigningConfig | undefined {
     const { username, password } = this.credentials;
     const salt = this.config.get('APPLICATION_SALT', { infer: true });
 
     if (!username || !password || !salt?.trim()) {
-      throw new ServiceUnavailableException('Authentication is not configured');
+      return;
     }
 
     return { username, salt };

@@ -8,5 +8,6 @@ import { AuthService } from './services/index.ts';
   imports: [ConfigModule, JwtModule],
   controllers: [AuthController],
   providers: [AuthService],
+  exports: [AuthService],
 })
 export class AuthModule {}

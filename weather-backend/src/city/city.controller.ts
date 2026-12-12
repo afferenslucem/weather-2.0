@@ -8,7 +8,9 @@ import {
   Post,
   Query,
   QueryMethod,
+  UseGuards,
 } from '@nestjs/common';
+import { AuthGuard, Public } from '../auth/index.ts';
 import {
   cityIdParamSchema,
   cityCreateSchema,
@@ -21,10 +23,12 @@ import {
 import { CityService } from './services/index.ts';
 
 @Controller('cities')
+@UseGuards(AuthGuard)
 export class CityController {
   constructor(@Inject(CityService) private readonly cities: CityService) {}
 
   @QueryMethod('search')
+  @Public()
   public search(
     @Body({ schema: citySearchSchema }) filters: CitySearchDTO,
     @Query('withRelations', { schema: withRelationsSchema })
