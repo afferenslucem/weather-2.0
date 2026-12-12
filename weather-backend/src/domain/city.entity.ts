@@ -28,5 +28,5 @@ export class City {
 
   @ManyToOne(() => Coordinate, { nullable: false })
   @JoinColumn({ name: 'coordinateId' })
-  coordinate?: Coordinate;
+  coordinates?: Coordinate;
 }

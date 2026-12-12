@@ -1,9 +1,18 @@
 import { resolve } from 'node:path';
-import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
+import {
+  type DynamicModule,
+  Module,
+  StandardSchemaValidationPipe,
+} from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_PIPE } from '@nestjs/core';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { CityModule } from './city/index.ts';
 import { validateEnvironment } from './config/environment.js';
+import { CoordinatesModule } from './coordinates/index.ts';
+import { City } from './domain/city.entity.js';
+import { Coordinate } from './domain/coordinate.entity.js';
+import { HealthCheckModule } from './health-check/index.ts';
 
 @Module({
   imports: [
@@ -12,8 +21,29 @@ import { validateEnvironment } from './config/environment.js';
       envFilePath: resolve(import.meta.dirname, '../../.env'),
       validate: validateEnvironment,
     }),
+    configuteDB(),
+    CoordinatesModule,
+    CityModule,
+    HealthCheckModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
+  providers: [{ provide: APP_PIPE, useClass: StandardSchemaValidationPipe }],
 })
 export class AppModule {}
+
+function configuteDB(): DynamicModule {
+  return TypeOrmModule.forRootAsync({
+    inject: [ConfigService],
+    useFactory: (
+      config: ConfigService<ReturnType<typeof validateEnvironment>>,
+    ) => ({
+      type: 'postgres',
+      host: config.get('WEATHER_DB_HOST', { infer: true }),
+      port: config.get('WEATHER_DB_PORT', { infer: true }),
+      username: config.get('WEATHER_DB_USER', { infer: true }),
+      password: config.get('WEATHER_DB_PASSWORD', { infer: true }),
+      database: config.get('WEATHER_DB_NAME', { infer: true }),
+      entities: [City, Coordinate],
+      synchronize: false,
+    }),
+  });
+}

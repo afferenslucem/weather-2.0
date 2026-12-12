@@ -1,5 +1,13 @@
 # AGENTS.md
 
+## Backend module structure
+
+- Write `public` explicitly on public class methods and getters. Declare the return type of every method that can have one, including `void` and `Promise<void>`. Oxlint enforces both rules.
+- Keep each feature module's DTOs, validation schemas, and method input and result types in its local `domain/` directory.
+- Keep each feature module's services and repository services in its local `services/` directory.
+- Provide an `index.ts` at the feature module root, in `domain/`, and in `services/`. Re-export every symbol used outside the feature module from its root `index.ts`, and import it through that entry point, including in tests. Inside the module, use the local entry points for imports across directories and direct imports between files in the same directory.
+- Separate statements inside blocks with a blank line. Group only related variable declarations and calls, including awaited calls. Use a blank line before a return, a control-flow statement, a class declaration, or a standalone statement that creates an instance when another statement precedes it in the same block. Start a block directly with its first statement.
+
 ## NestJS
 
 This app's version of NestJS is likely newer than what you know. https://docs.nestjs.com/llms.txt indexes its documentation, with a markdown page per chapter.
@@ -23,7 +31,7 @@ Validation works with Zod, Valibot, ArkType or any other Standard Schema library
 
 A route handler can return a web `Response`, a `ReadableStream` or an async generator, and Nest streams it as it's produced (https://docs.nestjs.com/http/streaming-responses.md).
 
-Nest's packages are ESM only, and this project is ESM too: relative imports end in `.js`, `__dirname` doesn't exist (use `import.meta.dirname`), and tests run on Vitest, so mocks are `vi.fn()`, not `jest.fn()`.
+Nest's packages and this project use ESM. Import feature entry points with `index.ts`; TypeScript rewrites relative `.ts` imports to `.js` in the build. Use `import.meta.dirname` and Vitest mocks with `vi.fn()`.
 
 In this project, `src/main.ts` creates the app and listens on `PORT` (3000 by default), `src/app.module.ts` is the root module that imports the others, and `AppController` and `AppService` are samples. Unit tests sit beside the code as `*.spec.ts` and the e2e test is in `test/`; Vitest runs them (`npm test`, `npm run test:e2e`).
 
