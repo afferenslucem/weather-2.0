@@ -5,7 +5,7 @@
 [circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
 [circleci-url]: https://circleci.com/gh/nestjs/nest
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
+  <p align="center">Фреймворк для разработки производительных и масштабируемых серверных приложений на <a href="http://nodejs.org" target="_blank">Node.js</a>.</p>
     <p align="center">
 <a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
 <a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
@@ -21,122 +21,100 @@
   <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
   [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
 
-## Description
+## Описание
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+Бэкенд приложения погоды на TypeScript и [NestJS](https://github.com/nestjs/nest).
 
-## Project setup
-
-```bash
-$ npm install
-```
-
-## Compile and run the project
+## Установка зависимостей
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm install
 ```
 
-## Weather API
-
-Set `OPEN_WEATHER_MAP_API_KEY` in the repository root `.env`.
-
-- `GET /weather/1` returns the saved city, the latest observation, and up to five days of forecasts at three-hour intervals as `{ city, current, forecast }`.
-
-Both routes use the saved coordinates for the city ID in the path. An invalid ID returns 400, and an unknown city returns 404.
-
-See the [weather module README](src/weather/README.md) for the response fields, units, and icon codes.
-
-## Run tests
+## Сборка и запуск
 
 ```bash
-# unit tests
-$ npm run test
+# Разработка
+npm run start
 
-# e2e tests
-$ npm run test:e2e
+# Разработка с перезапуском при изменениях
+npm run start:dev
 
-# test coverage
-$ npm run test:cov
+# Сборка и запуск в рабочей среде
+npm run build
+npm run start:prod
 ```
 
-## Deployment
+## API погоды
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+Укажи `OPEN_WEATHER_MAP_API_KEY` в файле `.env` в корне репозитория.
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+Маршрут `GET /weather/:cityId` возвращает объект `{ city, current, forecast }` с данными сохранённого города, текущей погодой и прогнозом до пяти дней с шагом в три часа. Бэкенд использует координаты из записи города. Некорректный ID приводит к ответу `400`, неизвестный город — к ответу `404`.
+
+Поля ответа, единицы измерения и коды иконок описаны в [README модуля погоды](src/weather/README.md).
+
+## Тесты
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+# Модульные тесты
+npm run test
+
+# Сквозные тесты
+npm run test:e2e
+
+# Покрытие тестами
+npm run test:cov
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+## Развёртывание
 
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+Подготовка приложения к запуску в рабочей среде описана в [руководстве по развёртыванию NestJS](https://docs.nestjs.com/deployment). Для развёртывания на AWS также доступна платформа [NestJS Mau](https://mau.nestjs.com).
 
 ```bash
-$ npx @nestjs/observe link
+npm install -g @nestjs/mau
+mau deploy
 ```
 
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
+## Наблюдаемость
 
-Or do it by hand:
+[NestJS Observe](https://observe.nestjs.com) автоматически инструментирует приложение. Сервис собирает распределённые трассировки, метрики, журналы и ошибки, показывает задержки и зависимости между сервисами, а также поддерживает отслеживание SLA и оповещения о сбоях.
+
+Чтобы подключить Observe, запусти команду и подтверди код на [странице подключения](https://observe.nestjs.com/link). Может потребоваться учётная запись.
 
 ```bash
-$ npm install @nestjs/observe
+npx @nestjs/observe link
 ```
 
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
+Команда устанавливает `@nestjs/observe`, подключает его к `AppModule` и `main.ts` и записывает ключ и секрет приложения в `.env`. В рабочей среде задай `OBSERVE_APP_KEY` и `OBSERVE_APP_SECRET` через переменные окружения.
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+Для ручной настройки установи пакет и следуй [руководству по SDK](https://docs.nestjs.com/observability/sdk).
 
-## Resources
+```bash
+npm i @nestjs/observe
+```
 
-Check out a few resources that may come in handy when working with NestJS:
+Панель можно посмотреть в [демоверсии Observe](https://www.observe-nestjs.com/dashboard).
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+## Ресурсы
 
-## Support
+- [Документация NestJS](https://docs.nestjs.com)
+- [Сообщество NestJS в Discord](https://discord.gg/G7Qnnhy)
+- [Видеокурсы по NestJS](https://courses.nestjs.com/)
+- [Поддержка и консультации](https://enterprise.nestjs.com)
+- [NestJS Devtools](https://devtools.nestjs.com)
+- [Новости в X](https://twitter.com/nestframework) и [LinkedIn](https://linkedin.com/company/nestjs)
+- [Вакансии NestJS](https://jobs.nestjs.com)
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+## Поддержка проекта
 
-## Stay in touch
+NestJS — проект с открытым исходным кодом под лицензией MIT. Информация о спонсорах и способах участия доступна на [странице поддержки](https://docs.nestjs.com/support).
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+## Контакты
 
-## License
+- Автор — [Камиль Мысливец](https://twitter.com/kammysliwiec)
+- [Официальный сайт](https://nestjs.com/)
+- [NestJS в X](https://twitter.com/nestframework)
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+## Лицензия
+
+NestJS распространяется под [лицензией MIT](https://github.com/nestjs/nest/blob/master/LICENSE).

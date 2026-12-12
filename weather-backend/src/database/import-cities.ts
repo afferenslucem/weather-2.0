@@ -55,6 +55,8 @@ const insertCitiesSql = `
   SELECT city_rows.name, city_rows.country, saved_coordinates.id
   FROM city_rows
   JOIN saved_coordinates USING (lat, lon)
+  ON CONFLICT ("name", "country") DO NOTHING
+  RETURNING "id"
 `;
 
 function parseCities(file: Buffer): {
@@ -79,7 +81,7 @@ function parseCities(file: Buffer): {
 async function importCities(
   cities: CityImportRow[],
   digest: string,
-): Promise<boolean> {
+): Promise<number | null> {
   await dataSource.initialize();
 
   try {
@@ -89,15 +91,20 @@ async function importCities(
         [digest],
       );
 
-      if (registeredImports.length === 0) return false;
+      if (registeredImports.length === 0) return null;
+
+      let importedCount = 0;
 
       for (let offset = 0; offset < cities.length; offset += batchSize) {
         const batch = cities.slice(offset, offset + batchSize);
 
-        await manager.query(insertCitiesSql, [JSON.stringify(batch)]);
+        const inserted: unknown[] = await manager.query(insertCitiesSql, [
+          JSON.stringify(batch),
+        ]);
+        importedCount += inserted.length;
       }
 
-      return true;
+      return importedCount;
     });
   } finally {
     await dataSource.destroy();
@@ -107,10 +114,11 @@ async function importCities(
 const file = await readFile(cityListPath);
 const digest = createHash('sha256').update(file).digest('hex');
 const { cities, skippedCount } = parseCities(file);
+const importedCount = await importCities(cities, digest);
 
-if (await importCities(cities, digest)) {
+if (importedCount !== null) {
   console.log(
-    `Imported ${cities.length} cities. Skipped ${skippedCount} invalid entries.`,
+    `Imported ${importedCount} cities. Skipped ${skippedCount} invalid entries and ${cities.length - importedCount} duplicate cities.`,
   );
 } else {
   console.log('This city.list.json has already been imported.');

@@ -14,12 +14,13 @@ export class WeatherService {
 
   public async getWeather(cityId: number): Promise<CityWeatherDTO> {
     const { name, countryCode, coordinates } = await this.cities.getWithCoordinates(cityId);
+    const city = { id: cityId, name, countryCode };
     const [current, forecast] = await Promise.all([
       this.getCurrent(coordinates),
       this.getForecast(coordinates),
     ]);
 
-    return { city: { id: cityId, name, countryCode }, current, forecast };
+    return { city, current, forecast };
   }
 
   private async getCurrent(
