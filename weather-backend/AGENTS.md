@@ -15,13 +15,16 @@ src/
     domain/         Auth types and constants
     services/       Credential and token handling
     guards/         AuthGuard and the colocated @Public() decorator
-  city/             City search, creation, and deletion
+  city/             City lookup, search, creation, and deletion
     domain/         City DTOs and Zod schemas
     services/       City service and repository
   coordinates/      Coordinate checks
     domain/         Coordinate DTOs, types, and Zod schemas
     services/       Coordinate service and repository
   health-check/     Health endpoint
+  weather/          Current weather and five-day forecast by saved city ID
+    domain/         Public weather response DTOs
+    services/       Weather service and Axios client for OpenWeatherMap
 test/               HTTP end-to-end tests
 ```
 
@@ -46,6 +49,12 @@ test/               HTTP end-to-end tests
 - Use TypeORM migrations for schema changes. The app has automatic schema synchronization disabled. Run existing migrations with `npm run migration:run`.
 - `POST /auth/login` reads Basic Auth credentials configured through `AUTH_USERNAME` and `AUTH_PASSWORD`. `JwtService` from `@nestjs/jwt` signs and verifies tokens with `APPLICATION_SALT`. Login sets the `access_token` cookie and `POST /auth/logout` clears it.
 - To protect a controller, import `AuthModule` into its feature module and apply `@UseGuards(AuthGuard)` to the controller. Mark individual public handlers with `@Public()`. `CityController.search` is public, while creation and deletion require a valid token.
+
+## Weather integration
+
+- Weather routes accept `cityId` and resolve saved coordinates through `CityService`. Reuse `CoordinateDTO` when passing coordinates to the weather service.
+- `OWMClient` owns OpenWeatherMap requests, response validation, and upstream errors. Read `OPEN_WEATHER_MAP_API_KEY` through the validated environment configuration.
+- Map provider fields to public DTOs with `class-transformer`. Use descriptive field names and expose only fields in the [weather API contract](src/weather/README.md).
 
 ## Verification
 
