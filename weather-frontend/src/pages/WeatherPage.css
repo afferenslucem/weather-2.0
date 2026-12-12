@@ -1,0 +1,20 @@
+.weather-page-layout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-8);
+  width: 100%;
+
+  .weather-page-layout__forecast {
+    display: grid;
+    grid-auto-rows: 1fr;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    & > li {
+      display: grid;
+    }
+  }
+}

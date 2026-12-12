@@ -1,1 +1,1 @@
-export { CurrentWeatherDTO, WeatherForecastDTO } from './weather.dto.ts';
+export { CurrentWeatherDTO, WeatherForecastDTO, type CityWeatherDTO } from './weather.dto.ts';

@@ -121,3 +121,11 @@ export class WeatherForecastDTO {
   @Type(() => ForecastLocationTimesDTO)
   public locationTimes: ForecastLocationTimesDTO;
 }
+
+type WeatherCity = { id: number; name: string; countryCode: string };
+
+export interface CityWeatherDTO {
+  city: WeatherCity;
+  current: CurrentWeatherDTO;
+  forecast: WeatherForecastDTO;
+}

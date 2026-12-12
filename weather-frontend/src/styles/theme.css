@@ -36,6 +36,9 @@
   --space-24: 1.5rem;
   --space-32: 2rem;
 
+  --size-weather-card: 18rem;
+  --size-weather-icon: 8rem;
+
   --radius-none: 0;
   --radius-sm: 2px;
   --radius-md: 4px;

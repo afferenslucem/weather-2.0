@@ -1,6 +1,6 @@
 # Модели погоды
 
-`GET /weather/current/:cityId` возвращает `CurrentWeatherDTO` с текущими условиями. `GET /weather/forecast/:cityId` возвращает `WeatherForecastDTO` с прогнозом до пяти дней с шагом в три часа.
+`GET /weather/:cityId` возвращает объект `{ city, current, forecast }`. В `city` содержатся `id`, `name` и `countryCode` из базы. Поле `current` содержит текущую погоду, а `forecast` — прогноз до пяти дней с шагом в три часа.
 
 ## Поля наблюдения и периода прогноза
 

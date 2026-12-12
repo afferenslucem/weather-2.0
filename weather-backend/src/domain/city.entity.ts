@@ -11,6 +11,7 @@ import { Coordinate } from './coordinate.entity.js';
 
 @Entity()
 @Check('CHK_city_country_format', `"country" COLLATE "C" ~ '^[A-Z]{2}$'`)
+@Index('UQ_city_name_country', ['name', 'countryCode'], { unique: true })
 export class City {
   @PrimaryGeneratedColumn()
   id!: number;
