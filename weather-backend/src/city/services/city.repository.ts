@@ -14,16 +14,19 @@ export class CityRepository {
   ) {}
 
   public search(
-    { name, countryCode, page = 1, pageSize = 100 }: CitySearchDTO,
+    filters: CitySearchDTO,
     withRelations = false,
   ): Promise<CityDTO[]> {
-    const pattern = name?.replace(/[\\%_]/g, '\\$&');
-    const take = Math.min(pageSize, 100);
+    const pattern = filters.name?.replace(/[\\%_]/g, '\\$&');
+    const page = filters.page ?? 1;
+    const take = Math.min(filters.pageSize ?? 100, 100);
 
     return this.dataSource.manager.find(City, {
       select: { id: true, name: true, countryCode: true },
       where: {
-        ...(countryCode !== undefined && { countryCode }),
+        ...(filters.countryCode !== undefined && {
+          countryCode: filters.countryCode,
+        }),
         ...(pattern !== undefined && { name: ILike(`%${pattern}%`) }),
       },
       relations: { coordinates: withRelations },
