@@ -8,5 +8,6 @@ import { CityRepository, CityService } from './services/index.ts';
   imports: [AuthModule, CoordinatesModule],
   controllers: [CityController],
   providers: [CityRepository, CityService],
+  exports: [CityService],
 })
 export class CityModule {}

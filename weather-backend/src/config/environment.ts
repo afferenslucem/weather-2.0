@@ -15,7 +15,7 @@ const environmentSchema = databaseEnvironmentSchema.extend({
   APPLICATION_SALT: z.string().optional(),
   AUTH_USERNAME: z.string().regex(/^[^:]*$/).optional(),
   AUTH_PASSWORD: z.string().optional(),
-  OPEN_WEATHER_MAP_API_KEY: z.string(),
+  OPEN_WEATHER_MAP_API_KEY: z.string().trim(),
 });
 
 export function validateEnvironment(

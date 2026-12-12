@@ -14,6 +14,7 @@ import { CoordinatesModule } from './coordinates/index.ts';
 import { City } from './domain/city.entity.js';
 import { Coordinate } from './domain/coordinate.entity.js';
 import { HealthCheckModule } from './health-check/index.ts';
+import { WeatherModule } from './weather/index.ts';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { HealthCheckModule } from './health-check/index.ts';
     CoordinatesModule,
     CityModule,
     HealthCheckModule,
+    WeatherModule,
   ],
   providers: [{ provide: APP_PIPE, useClass: StandardSchemaValidationPipe }],
 })
