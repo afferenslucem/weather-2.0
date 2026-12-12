@@ -15,6 +15,7 @@ describe('Backend HTTP API', () => {
     AUTH_USERNAME: 'weather-test',
     AUTH_PASSWORD: 'test-password',
     APPLICATION_SALT: 'test-signing-key',
+    OPEN_WEATHER_MAP_API_KEY: 'test-weather-key',
   };
   const jwt = new JwtService({ secret: authConfig.APPLICATION_SALT });
   const accessToken = jwt.sign(
@@ -31,6 +32,7 @@ describe('Backend HTTP API', () => {
     countryCode: city.countryCode,
   };
   const cityRepository = {
+    findByIdWithCoordinates: vi.fn().mockResolvedValue(savedCity),
     search: vi
       .fn()
       .mockImplementation((_filters, withRelations: boolean) =>
@@ -63,6 +65,125 @@ describe('Backend HTTP API', () => {
 
   it('GET /health reports that the backend is available', () => {
     return request(app.getHttpServer()).get('/health').expect(200).expect('ok');
+  });
+
+  it('maps current weather to public field names and drops provider metadata', async () => {
+    const fetchWeather = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({
+        dt: 947182440,
+        coord: { lat: coordinates.latitude, lon: coordinates.longitude },
+        name: city.name,
+        weather: [{ id: 800, main: 'Clear', description: 'ясно', icon: '01d' }],
+        main: { temp: 20, feels_like: 19, sea_level: 1030 },
+        wind: { speed: 3, deg: 90 },
+        clouds: { all: 0 },
+        sys: { country: 'RU', sunrise: 100, sunset: 200, id: 12 },
+        timezone: 18000,
+        cod: 200,
+      }),
+    );
+
+    await request(app.getHttpServer())
+      .get('/weather/current/1')
+      .expect(200, {
+        timestamp: 947182440,
+        moonPhase: 0,
+        conditions: [
+          {
+            conditionCode: 800,
+            category: 'Clear',
+            description: 'ясно',
+            iconCode: '01d',
+          },
+        ],
+        measurements: { temperature: 20, feelsLikeTemperature: 19 },
+        wind: { speed: 3, directionDegrees: 90 },
+        cloudCoverPercentage: 0,
+        sunTimes: { sunrise: 100, sunset: 200 },
+        utcOffsetSeconds: 18000,
+      });
+
+    const upstreamUrl = fetchWeather.mock.calls[0][0] as URL;
+
+    expect(cityRepository.findByIdWithCoordinates).toHaveBeenCalledWith(1);
+    expect(upstreamUrl.pathname).toBe('/data/2.5/weather');
+    expect(Object.fromEntries(upstreamUrl.searchParams)).toEqual({
+      lat: String(coordinates.latitude),
+      lon: String(coordinates.longitude),
+      appid: 'test-weather-key',
+      units: 'metric',
+      lang: 'ru',
+    });
+  });
+
+  it('looks up the forecast city and retains precipitation data', async () => {
+    const fetchWeather = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({
+        list: [
+          { dt: 947182440, pop: 0, snow: { '3h': 1.5 }, sys: { pod: 'n' } },
+        ],
+        city: {
+          name: city.name,
+          country: 'RU',
+          timezone: 18000,
+          sunrise: 100,
+          sunset: 200,
+        },
+      }),
+    );
+
+    await request(app.getHttpServer())
+      .get('/weather/forecast/1')
+      .expect(200, {
+        periods: [
+          {
+            timestamp: 947182440,
+            moonPhase: 0,
+            precipitationProbability: 0,
+            snow: { lastThreeHoursMillimeters: 1.5 },
+          },
+        ],
+        locationTimes: { sunrise: 100, sunset: 200, utcOffsetSeconds: 18000 },
+      });
+
+    const upstreamUrl = fetchWeather.mock.calls[0][0] as URL;
+
+    expect(cityRepository.findByIdWithCoordinates).toHaveBeenCalledWith(1);
+    expect(upstreamUrl.pathname).toBe('/data/2.5/forecast');
+    expect(upstreamUrl.searchParams.get('lat')).toBe(
+      String(coordinates.latitude),
+    );
+    expect(upstreamUrl.searchParams.get('lon')).toBe(
+      String(coordinates.longitude),
+    );
+  });
+
+  it.each(['current', 'forecast'])(
+    'rejects invalid and unknown cities for %s',
+    async (route) => {
+      const fetchWeather = vi.spyOn(globalThis, 'fetch');
+
+      await request(app.getHttpServer()).get(`/weather/${route}/0`).expect(400);
+
+      expect(cityRepository.findByIdWithCoordinates).not.toHaveBeenCalled();
+
+      cityRepository.findByIdWithCoordinates.mockResolvedValueOnce(null);
+
+      await request(app.getHttpServer())
+        .get(`/weather/${route}/999`)
+        .expect(404);
+
+      expect(cityRepository.findByIdWithCoordinates).toHaveBeenCalledWith(999);
+      expect(fetchWeather).not.toHaveBeenCalled();
+    },
+  );
+
+  it('returns a gateway error when OpenWeatherMap rejects the request', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({ message: 'Upstream error' }, { status: 429 }),
+    );
+
+    await request(app.getHttpServer()).get('/weather/current/1').expect(502);
   });
 
   it('checks a numeric coordinate pair and rejects an out-of-range latitude', async () => {
@@ -215,6 +336,7 @@ describe('Backend HTTP API', () => {
   });
 
   afterEach(async () => {
+    vi.restoreAllMocks();
     await app.close();
   });
 });

@@ -44,6 +44,17 @@ $ npm run start:dev
 $ npm run start:prod
 ```
 
+## Weather API
+
+Set `OPEN_WEATHER_MAP_API_KEY` in the repository root `.env`.
+
+- `GET /weather/current/1` returns the latest observation and sunrise and sunset times for city 1.
+- `GET /weather/forecast/1` returns up to five days of forecasts at three-hour intervals for city 1, including precipitation probability from 0 to 1.
+
+Both routes use the saved coordinates for the city ID in the path. An invalid ID returns 400, and an unknown city returns 404.
+
+Temperatures are in Celsius, wind speeds are in meters per second, and timestamps are in Unix seconds. The UTC offset is in seconds. Weather descriptions are in Russian, and `iconCode` matches the filenames in the frontend weather assets. Each observation and forecast period includes an approximate `moonPhase` on a scale from 0 (new moon) to 1 (next new moon), with 0.5 representing a full moon.
+
 ## Run tests
 
 ```bash
