@@ -7,7 +7,7 @@ import { AppModule } from './../src/app.module.js';
 import { CityRepository } from '../src/city/index.ts';
 import { CoordinatesRepository } from '../src/coordinates/index.ts';
 
-describe('AppController (e2e)', () => {
+describe('Backend HTTP API', () => {
   let app: INestApplication<App>;
   const coordinates = { longitude: 60.6, latitude: 56.8 };
   const city = { name: 'Yekaterinburg', countryCode: 'RU', coordinates };
@@ -46,11 +46,11 @@ describe('AppController (e2e)', () => {
     await app.init();
   });
 
-  it('/ (GET)', () => {
+  it('GET /health reports that the backend is available', () => {
     return request(app.getHttpServer())
-      .get('/')
+      .get('/health')
       .expect(200)
-      .expect('Hello World!');
+      .expect('ok');
   });
 
   it('checks a numeric coordinate pair and rejects an out-of-range latitude', async () => {

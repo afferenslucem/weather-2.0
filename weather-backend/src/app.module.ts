@@ -7,13 +7,12 @@ import {
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_PIPE } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
 import { CityModule } from './city/index.ts';
 import { validateEnvironment } from './config/environment.js';
 import { CoordinatesModule } from './coordinates/index.ts';
 import { City } from './domain/city.entity.js';
 import { Coordinate } from './domain/coordinate.entity.js';
+import { HealthCheckModule } from './health-check/index.ts';
 
 @Module({
   imports: [
@@ -25,12 +24,9 @@ import { Coordinate } from './domain/coordinate.entity.js';
     configuteDB(),
     CoordinatesModule,
     CityModule,
+    HealthCheckModule,
   ],
-  controllers: [AppController],
-  providers: [
-    AppService,
-    { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
-  ],
+  providers: [{ provide: APP_PIPE, useClass: StandardSchemaValidationPipe }],
 })
 export class AppModule {}
 
