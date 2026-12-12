@@ -9,7 +9,7 @@ import {
   WeatherPageError,
   WeatherPageLoading,
   weatherLoader,
-} from './pages/WeatherPage'
+} from './pages'
 
 const chelyabinskId = 30872
 const router = createBrowserRouter([

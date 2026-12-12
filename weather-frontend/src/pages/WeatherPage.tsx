@@ -1,10 +1,7 @@
 import { useLoaderData, useNavigation, type LoaderFunctionArgs } from 'react-router'
-import { WeatherClient } from '../api/WeatherClient'
-import { ForecastCard } from '../components/ForecastCard'
-import { ForecastCardSkeleton } from '../components/ForecastCardSkeleton'
-import { WeatherCard } from '../components/WeatherCard'
-import { WeatherCardSkeleton } from '../components/WeatherCardSkeleton'
-import { Page } from '../layout/Page'
+import { WeatherClient } from '../api'
+import { ForecastCard, ForecastCardSkeleton, WeatherCard, WeatherCardSkeleton } from '../components'
+import { Page } from '../layout'
 import './WeatherPage.css'
 
 const weatherClient = new WeatherClient()

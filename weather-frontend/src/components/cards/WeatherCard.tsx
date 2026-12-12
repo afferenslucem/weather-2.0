@@ -1,10 +1,9 @@
 import { Pixel } from '@react-pixel-ui/react'
 import { useId } from 'react'
-import type { CurrentWeather, WeatherResponse } from '../api/WeatherClient'
-import { useDarkScheme } from '../hooks/useDarkScheme'
-import { Digit } from './Digit'
-import { Pressure } from './Pressure'
-import { weatherIcons } from './weatherIcons'
+import type { CurrentWeather, WeatherResponse } from '../../api'
+import { useDarkScheme } from '../../hooks'
+import { Humidity, Pressure, Temperature, Wind } from '../displays'
+import { getWeatherIcon } from './weatherIcons'
 import './WeatherCard.css'
 
 type WeatherCardProps = {
@@ -16,7 +15,7 @@ export function WeatherCard({ city, weather }: WeatherCardProps) {
   const isDark = useDarkScheme()
   const headingId = useId()
   const condition = weather.conditions?.[0]
-  const icon = condition && weatherIcons[`../assets/icons/weather/${condition.iconCode}.svg`]
+  const icon = condition && getWeatherIcon(condition.iconCode)
 
   return (
     <div className="weather-card-frame">
@@ -28,7 +27,7 @@ export function WeatherCard({ city, weather }: WeatherCardProps) {
           {!icon && condition && <p>{condition.description}</p>}
 
           <p className="weather-card__temperature">
-            <Digit value={weather.measurements.temperature} /> °C
+            <Temperature celsius={weather.measurements.temperature} />
           </p>
 
           <dl className="weather-card__details">
@@ -39,12 +38,12 @@ export function WeatherCard({ city, weather }: WeatherCardProps) {
 
             <div>
               <dt>Влажность</dt>
-              <dd><Digit value={weather.measurements.humidity} /> %</dd>
+              <dd><Humidity percent={weather.measurements.humidity} /></dd>
             </div>
 
             <div>
               <dt>Ветер</dt>
-              <dd><Digit value={weather.wind.speed} /> м/с</dd>
+              <dd><Wind metersPerSecond={weather.wind.speed} /></dd>
             </div>
           </dl>
         </article>

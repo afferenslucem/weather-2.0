@@ -1,8 +1,8 @@
 import { Pixel } from '@react-pixel-ui/react'
-import type { CurrentWeather } from '../api/WeatherClient'
-import { useDarkScheme } from '../hooks/useDarkScheme'
-import { Digit } from './Digit'
-import { weatherIcons } from './weatherIcons'
+import type { CurrentWeather } from '../../api'
+import { useDarkScheme } from '../../hooks'
+import { Humidity, LocalTime, Temperature, Wind } from '../displays'
+import { getWeatherIcon } from './weatherIcons'
 import './ForecastCard.css'
 
 type ForecastCardProps = {
@@ -10,19 +10,10 @@ type ForecastCardProps = {
   utcOffsetSeconds: number
 }
 
-const formatTime = new Intl.DateTimeFormat('ru-RU', {
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-  timeZone: 'UTC',
-})
-
 export function ForecastCard({ weather, utcOffsetSeconds }: ForecastCardProps) {
   const isDark = useDarkScheme()
   const condition = weather.conditions?.[0]
-  const icon = condition && weatherIcons[`../assets/icons/weather/${condition.iconCode}.svg`]
-  const instant = new Date(weather.timestamp * 1000)
-  const localTime = formatTime.format((weather.timestamp + utcOffsetSeconds) * 1000)
+  const icon = condition && getWeatherIcon(condition.iconCode)
 
   return (
     <Pixel key={isDark ? 'dark' : 'light'} size={2}>
@@ -33,18 +24,18 @@ export function ForecastCard({ weather, utcOffsetSeconds }: ForecastCardProps) {
           <span className="forecast-card__icon" role="img" aria-label={condition?.description || 'Нет данных о погоде'} />
         )}
 
-        <time dateTime={instant.toISOString()}>{localTime}</time>
+        <LocalTime timestamp={weather.timestamp} utcOffsetSeconds={utcOffsetSeconds} />
         <strong className="forecast-card__temperature">
-          <Digit value={weather.measurements.temperature} /> °C
+          <Temperature celsius={weather.measurements.temperature} />
         </strong>
 
         <span className="forecast-card__detail">
           <span className="forecast-card__label">Влажность </span>
-          <Digit value={weather.measurements.humidity} /> %
+          <Humidity percent={weather.measurements.humidity} />
         </span>
         <span className="forecast-card__detail">
           <span className="forecast-card__label">Ветер </span>
-          <Digit value={weather.wind.speed} /> м/с
+          <Wind metersPerSecond={weather.wind.speed} />
         </span>
       </div>
     </Pixel>
