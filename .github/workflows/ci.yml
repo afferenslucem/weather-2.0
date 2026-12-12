@@ -1,0 +1,49 @@
+name: Build and tests
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [weather-backend, weather-frontend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26.12.1'
+          cache: npm
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Unit tests
+        if: matrix.app == 'weather-backend'
+        run: npm test
+
+      - name: End-to-end tests
+        if: matrix.app == 'weather-backend'
+        env:
+          OPEN_WEATHER_MAP_API_KEY: test-api-key
+        run: npm run test:e2e

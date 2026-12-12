@@ -12,7 +12,9 @@ export const databaseEnvironmentSchema = z.object({
 });
 
 const environmentSchema = databaseEnvironmentSchema.extend({
-  PASSWORD_PEPPER: z.string().optional(),
+  APPLICATION_SALT: z.string().optional(),
+  AUTH_USERNAME: z.string().regex(/^[^:]*$/).optional(),
+  AUTH_PASSWORD: z.string().optional(),
   OPEN_WEATHER_MAP_API_KEY: z.string(),
 });
 
@@ -21,3 +23,5 @@ export function validateEnvironment(
 ): z.infer<typeof environmentSchema> {
   return environmentSchema.parse(environment);
 }
+
+export type Config = ReturnType<typeof validateEnvironment>

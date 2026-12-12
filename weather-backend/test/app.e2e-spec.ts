@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
 import { getDataSourceToken } from '@nestjs/typeorm';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
@@ -9,6 +11,17 @@ import { CoordinatesRepository } from '../src/coordinates/index.ts';
 
 describe('Backend HTTP API', () => {
   let app: INestApplication<App>;
+  const authConfig = {
+    AUTH_USERNAME: 'weather-test',
+    AUTH_PASSWORD: 'test-password',
+    APPLICATION_SALT: 'test-signing-key',
+  };
+  const jwt = new JwtService({ secret: authConfig.APPLICATION_SALT });
+  const accessToken = jwt.sign(
+    { sub: authConfig.AUTH_USERNAME },
+    { expiresIn: 3600 },
+  );
+  const authCookie = `access_token=${accessToken}`;
   const coordinates = { longitude: 60.6, latitude: 56.8 };
   const city = { name: 'Yekaterinburg', countryCode: 'RU', coordinates };
   const savedCity = { ...city, id: 1, coordinates: { ...coordinates, id: 2 } };
@@ -33,6 +46,8 @@ describe('Backend HTTP API', () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })
+      .overrideProvider(ConfigService)
+      .useValue(new ConfigService(authConfig))
       .overrideProvider(getDataSourceToken())
       .useValue({})
       .overrideProvider(CityRepository)
@@ -47,10 +62,7 @@ describe('Backend HTTP API', () => {
   });
 
   it('GET /health reports that the backend is available', () => {
-    return request(app.getHttpServer())
-      .get('/health')
-      .expect(200)
-      .expect('ok');
+    return request(app.getHttpServer()).get('/health').expect(200).expect('ok');
   });
 
   it('checks a numeric coordinate pair and rejects an out-of-range latitude', async () => {
@@ -122,8 +134,11 @@ describe('Backend HTTP API', () => {
       .send({})
       .expect(200, [cityWithoutRelations]);
 
-    await new request.Test(app.getHttpServer(), 'QUERY', '/cities/search')
-      .expect(200, [cityWithoutRelations]);
+    await new request.Test(
+      app.getHttpServer(),
+      'QUERY',
+      '/cities/search',
+    ).expect(200, [cityWithoutRelations]);
 
     expect(cityRepository.search).toHaveBeenNthCalledWith(1, {}, false);
     expect(cityRepository.search).toHaveBeenNthCalledWith(2, {}, false);
@@ -143,12 +158,16 @@ describe('Backend HTTP API', () => {
   it('creates a city with coordinates and deletes a city by numeric ID', async () => {
     await request(app.getHttpServer())
       .post('/cities/create')
+      .set('Cookie', authCookie)
       .send(city)
       .expect(201, savedCity);
 
     expect(cityRepository.create).toHaveBeenCalledWith(city);
 
-    await request(app.getHttpServer()).delete('/cities/1').expect(204);
+    await request(app.getHttpServer())
+      .delete('/cities/1')
+      .set('Cookie', authCookie)
+      .expect(204);
 
     expect(cityRepository.delete).toHaveBeenCalledWith(1);
   });
@@ -156,7 +175,43 @@ describe('Backend HTTP API', () => {
   it('returns 404 when the city does not exist', async () => {
     cityRepository.delete.mockResolvedValueOnce(false);
 
-    await request(app.getHttpServer()).delete('/cities/2').expect(404);
+    await request(app.getHttpServer())
+      .delete('/cities/2')
+      .set('Cookie', authCookie)
+      .expect(404);
+  });
+
+  it('requires authentication to create or delete a city', async () => {
+    await request(app.getHttpServer())
+      .post('/cities/create')
+      .send(city)
+      .expect(401);
+    await request(app.getHttpServer()).delete('/cities/1').expect(401);
+
+    expect(cityRepository.create).not.toHaveBeenCalled();
+    expect(cityRepository.delete).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      'invalid signature',
+      new JwtService({ secret: 'wrong-key' }).sign(
+        { sub: authConfig.AUTH_USERNAME },
+        { expiresIn: 3600 },
+      ),
+    ],
+    [
+      'expired token',
+      jwt.sign({ sub: authConfig.AUTH_USERNAME }, { expiresIn: -1 }),
+    ],
+    ['wrong user', jwt.sign({ sub: 'other-user' }, { expiresIn: 3600 })],
+  ])('rejects a cookie with %s', async (_reason, token) => {
+    await request(app.getHttpServer())
+      .delete('/cities/1')
+      .set('Cookie', `access_token=${token}`)
+      .expect(401);
+
+    expect(cityRepository.delete).not.toHaveBeenCalled();
   });
 
   afterEach(async () => {
