@@ -1,0 +1,50 @@
+.forecast-card {
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  grid-template-rows: repeat(2, 1fr);
+  place-items: center;
+  justify-content: center;
+  column-gap: var(--space-12);
+  padding: 0 var(--space-8);
+  background: var(--color-surface);
+  border: var(--radius-md) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+
+  .forecast-card__icon {
+    grid-row: span 2;
+    width: var(--space-32);
+    height: var(--space-32);
+  }
+
+  .forecast-card__temperature {
+    color: var(--color-primary);
+  }
+
+  .forecast-card__detail {
+    color: var(--color-text-muted);
+  }
+
+  .forecast-card__label {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  &.forecast-card--skeleton {
+    .forecast-card__icon,
+    .forecast-card__placeholder {
+      background: var(--color-background);
+      border-radius: var(--radius-sm);
+    }
+
+    .forecast-card__placeholder {
+      width: 3ch;
+      height: var(--space-8);
+    }
+
+    .forecast-card__placeholder:nth-child(odd) {
+      width: 6ch;
+    }
+  }
+}

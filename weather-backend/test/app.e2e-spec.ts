@@ -78,122 +78,89 @@ describe('Backend HTTP API', () => {
     return request(app.getHttpServer()).get('/health').expect(200).expect('ok');
   });
 
-  it('maps current weather to public field names and drops provider metadata', async () => {
-    weatherAdapter.mockResolvedValue({
-      data: {
-        dt: 947182440,
-        coord: { lat: coordinates.latitude, lon: coordinates.longitude },
-        name: city.name,
-        weather: [{ id: 800, main: 'Clear', description: 'ясно', icon: '01d' }],
-        main: { temp: 20, feels_like: 19, sea_level: 1030 },
-        wind: { speed: 3, deg: 90 },
-        clouds: { all: 0 },
-        sys: { country: 'RU', sunrise: 100, sunset: 200, id: 12 },
-        timezone: 18000,
-        cod: 200,
-      },
-    } as Awaited<ReturnType<AxiosAdapter>>);
+  it('returns the saved city, current weather, and forecast from one request', async () => {
+    const currentResponse = {
+      dt: 947182440,
+      name: 'Provider city name',
+      weather: [{ id: 800, main: 'Clear', description: 'ясно', icon: '01d' }],
+      main: { temp: 20, feels_like: 19, sea_level: 1030 },
+      wind: { speed: 3, deg: 90 },
+      clouds: { all: 0 },
+      sys: { country: 'RU', sunrise: 100, sunset: 200, id: 12 },
+      timezone: 18000,
+      cod: 200,
+    };
+    const forecastResponse = {
+      list: [{ dt: 947182440, pop: 0, snow: { '3h': 1.5 }, sys: { pod: 'n' } }],
+      city: { name: city.name, country: 'RU', timezone: 18000, sunrise: 100, sunset: 200 },
+    };
+
+    weatherAdapter.mockImplementation(async ({ url }) => ({
+      data: url === 'weather' ? currentResponse : forecastResponse,
+    }) as Awaited<ReturnType<AxiosAdapter>>);
 
     await request(app.getHttpServer())
-      .get('/weather/current/1')
+      .get('/weather/1')
       .expect(200, {
-        timestamp: 947182440,
-        conditions: [
-          {
-            conditionCode: 800,
-            category: 'Clear',
-            description: 'ясно',
-            iconCode: '01d',
-          },
-        ],
-        measurements: { temperature: 20, feelsLikeTemperature: 19 },
-        wind: { speed: 3, directionDegrees: 90 },
-        cloudCoverPercentage: 0,
-        sunTimes: { sunrise: 100, sunset: 200 },
-        utcOffsetSeconds: 18000,
+        city: cityWithoutRelations,
+        current: {
+          timestamp: 947182440,
+          conditions: [
+            { conditionCode: 800, category: 'Clear', description: 'ясно', iconCode: '01d' },
+          ],
+          measurements: { temperature: 20, feelsLikeTemperature: 19 },
+          wind: { speed: 3, directionDegrees: 90 },
+          cloudCoverPercentage: 0,
+          sunTimes: { sunrise: 100, sunset: 200 },
+          utcOffsetSeconds: 18000,
+        },
+        forecast: {
+          periods: [
+            {
+              timestamp: 947182440,
+              precipitationProbability: 0,
+              snow: { lastThreeHoursMillimeters: 1.5 },
+            },
+          ],
+          locationTimes: { sunrise: 100, sunset: 200, utcOffsetSeconds: 18000 },
+        },
       });
 
-    expect(cityRepository.findById).toHaveBeenCalledWith(1, true);
-    expect(weatherAdapter).toHaveBeenCalledWith(
-      expect.objectContaining({
-        baseURL: 'https://api.openweathermap.org/data/2.5',
-        url: 'weather',
-        params: {
-          lat: coordinates.latitude,
-          lon: coordinates.longitude,
-          appid: 'test-weather-key',
-          units: 'metric',
-          lang: 'ru',
-        },
-      }),
-    );
-  });
+    expect(cityRepository.findById).toHaveBeenCalledExactlyOnceWith(1, true);
+    expect(weatherAdapter).toHaveBeenCalledTimes(2);
 
-  it('looks up the forecast city and retains precipitation data', async () => {
-    weatherAdapter.mockResolvedValue({
-      data: {
-        list: [
-          { dt: 947182440, pop: 0, snow: { '3h': 1.5 }, sys: { pod: 'n' } },
-        ],
-        city: {
-          name: city.name,
-          country: 'RU',
-          timezone: 18000,
-          sunrise: 100,
-          sunset: 200,
-        },
-      },
-    } as Awaited<ReturnType<AxiosAdapter>>);
-
-    await request(app.getHttpServer())
-      .get('/weather/forecast/1')
-      .expect(200, {
-        periods: [
-          {
-            timestamp: 947182440,
-            precipitationProbability: 0,
-            snow: { lastThreeHoursMillimeters: 1.5 },
+    for (const url of ['weather', 'forecast']) {
+      expect(weatherAdapter).toHaveBeenCalledWith(
+        expect.objectContaining({
+          baseURL: 'https://api.openweathermap.org/data/2.5',
+          url,
+          params: {
+            lat: coordinates.latitude,
+            lon: coordinates.longitude,
+            appid: 'test-weather-key',
+            units: 'metric',
+            lang: 'ru',
           },
-        ],
-        locationTimes: { sunrise: 100, sunset: 200, utcOffsetSeconds: 18000 },
-      });
-
-    expect(cityRepository.findById).toHaveBeenCalledWith(1, true);
-    expect(weatherAdapter).toHaveBeenCalledWith(
-      expect.objectContaining({
-        url: 'forecast',
-        params: expect.objectContaining({
-          lat: coordinates.latitude,
-          lon: coordinates.longitude,
         }),
-      }),
-    );
+      );
+    }
   });
 
-  it.each(['current', 'forecast'])(
-    'rejects invalid and unknown cities for %s',
-    async (route) => {
-      await request(app.getHttpServer()).get(`/weather/${route}/0`).expect(400);
+  it('rejects invalid and unknown cities before requesting OpenWeatherMap', async () => {
+    await request(app.getHttpServer()).get('/weather/0').expect(400);
+    expect(cityRepository.findById).not.toHaveBeenCalled();
 
-      expect(cityRepository.findById).not.toHaveBeenCalled();
+    cityRepository.findById.mockResolvedValueOnce(null);
+    await request(app.getHttpServer()).get('/weather/999').expect(404);
 
-      cityRepository.findById.mockResolvedValueOnce(null);
-
-      await request(app.getHttpServer())
-        .get(`/weather/${route}/999`)
-        .expect(404);
-
-      expect(cityRepository.findById).toHaveBeenCalledWith(999, true);
-      expect(weatherAdapter).not.toHaveBeenCalled();
-    },
-  );
+    expect(cityRepository.findById).toHaveBeenCalledWith(999, true);
+    expect(weatherAdapter).not.toHaveBeenCalled();
+  });
 
   it('returns a gateway error when OpenWeatherMap rejects the request', async () => {
-    weatherAdapter.mockRejectedValue(
-      new Error('Request failed with status code 429'),
-    );
+    weatherAdapter.mockRejectedValue(new Error('Request failed with status code 429'));
 
-    await request(app.getHttpServer()).get('/weather/current/1').expect(502);
+    await request(app.getHttpServer()).get('/weather/1').expect(502);
   });
 
   it('checks a numeric coordinate pair and rejects an out-of-range latitude', async () => {

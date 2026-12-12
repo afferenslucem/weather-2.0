@@ -1,0 +1,33 @@
+.weather-card-skeleton {
+  .weather-card-skeleton__status {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .weather-card-skeleton__title,
+  .weather-card-skeleton__icon,
+  .weather-card-skeleton__temperature,
+  .weather-card__details span {
+    background: var(--color-background);
+    border-radius: var(--radius-md);
+  }
+
+  .weather-card-skeleton__title {
+    width: 65%;
+    height: calc(var(--text-lg) * 1.5);
+  }
+
+  .weather-card-skeleton__icon {
+    aspect-ratio: 1;
+  }
+
+  .weather-card-skeleton__temperature {
+    width: 40%;
+    height: calc(var(--text-xl) * 1.2);
+  }
+
+  .weather-card__details span {
+    width: 35%;
+    height: 1lh;
+  }
+}

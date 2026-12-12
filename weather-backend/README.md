@@ -48,8 +48,7 @@ $ npm run start:prod
 
 Set `OPEN_WEATHER_MAP_API_KEY` in the repository root `.env`.
 
-- `GET /weather/current/1` returns the latest observation and sunrise and sunset times for city 1.
-- `GET /weather/forecast/1` returns up to five days of forecasts at three-hour intervals for city 1, including precipitation probability from 0 to 1.
+- `GET /weather/1` returns the saved city, the latest observation, and up to five days of forecasts at three-hour intervals as `{ city, current, forecast }`.
 
 Both routes use the saved coordinates for the city ID in the path. An invalid ID returns 400, and an unknown city returns 404.
 

@@ -9,14 +9,16 @@ export class CityService {
     @Inject(CityRepository) private readonly repository: CityRepository,
   ) {}
 
-  public async getCoordinates(id: number): Promise<CoordinateDTO> {
+  public async getWithCoordinates(
+    id: number,
+  ): Promise<CityDTO & { coordinates: CoordinateDTO }> {
     const city = await this.repository.findById(id, true);
 
     if (!city?.coordinates) {
       throw new NotFoundException(`City ${id} not found`);
     }
 
-    return city.coordinates;
+    return { ...city, coordinates: city.coordinates };
   }
 
   public search(
