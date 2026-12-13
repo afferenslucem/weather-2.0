@@ -1,4 +1,16 @@
 .suggested-cities {
+  @media (width > 40rem) {
+    display: grid;
+    align-items: safe center;
+    width: var(--size-suggested-cities);
+    max-width: 100%;
+    min-height: 0;
+    /* A long list must not increase the height of the weather row. */
+    contain: size;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+
   .suggested-cities__list {
     display: grid;
     gap: var(--space-8);
@@ -18,7 +30,7 @@
   }
 
   .suggested-cities__item {
-    border: var(--radius-sm) solid var(--color-border);
+    border: var(--radius-md) solid var(--color-border);
     border-radius: var(--radius-lg);
   }
 
@@ -32,6 +44,11 @@
     font: var(--text-base) var(--font-body);
     text-decoration: none;
     white-space: nowrap;
+
+    @media (width > 40rem) {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
 
     &:hover,
     &:active,

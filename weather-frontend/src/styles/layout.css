@@ -13,7 +13,6 @@
   & > .suggested-cities {
     grid-area: cities;
     min-width: 0;
-    align-self: center;
     justify-self: end;
   }
 
