@@ -51,23 +51,21 @@
   --shadow-md: 4px 4px 0 #d7bfd9;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
+:root[data-theme="dark"] {
+  color-scheme: dark;
 
-    --color-primary: #ffab72;
-    --color-on-primary: #30190f;
-    --color-secondary: #d7abff;
-    --color-on-secondary: #27143a;
-    --color-background: #21152c;
-    --color-surface: #332340;
-    --color-text: #fff3ec;
-    --color-text-muted: #d6bfdc;
-    --color-border: #a78ab3;
-    --color-success: #94dcb0;
-    --color-warning: #ffcc79;
-    --color-error: #ffa5b5;
-    --shadow-sm: 2px 2px 0 #100a17;
-    --shadow-md: 4px 4px 0 #100a17;
-  }
+  --color-primary: #ffab72;
+  --color-on-primary: #30190f;
+  --color-secondary: #d7abff;
+  --color-on-secondary: #27143a;
+  --color-background: #21152c;
+  --color-surface: #332340;
+  --color-text: #fff3ec;
+  --color-text-muted: #d6bfdc;
+  --color-border: #a78ab3;
+  --color-success: #94dcb0;
+  --color-warning: #ffcc79;
+  --color-error: #ffa5b5;
+  --shadow-sm: 2px 2px 0 #100a17;
+  --shadow-md: 4px 4px 0 #100a17;
 }

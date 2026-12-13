@@ -1,17 +1,18 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import type { City } from '../../api'
-import { CityCombobox, CountryCombobox, countries, type Country } from '../inputs'
+import { CityCombobox, CountryCombobox, ThemeToggle, countries, type Country } from '../inputs'
 
 export function StatusBar({ city }: { city?: City }) {
   const navigate = useNavigate()
-  const [country, setCountry] = useState<Country>(() =>
-    countries.find(item => item.countryCode === city?.countryCode) ?? countries[0],
-  )
+  const [selectedCountry, setSelectedCountry] = useState<Country>()
+  const country = selectedCountry
+    ?? countries.find(item => item.countryCode === city?.countryCode)
+    ?? countries[0]
 
   return (
     <header className="app-layout__status-bar">
-      <CountryCombobox countryCode={country.countryCode} onSelect={setCountry} />
+      <CountryCombobox countryCode={country.countryCode} onSelect={setSelectedCountry} />
 
       <CityCombobox
         key={country.countryCode}
@@ -19,6 +20,7 @@ export function StatusBar({ city }: { city?: City }) {
         value={city?.countryCode === country.countryCode ? city : undefined}
         onSelect={item => navigate(`/${item.id}`)}
       />
+      <ThemeToggle />
     </header>
   )
 }

@@ -1,0 +1,61 @@
+.theme-toggle {
+  position: relative;
+  align-self: center;
+  width: 4.5rem;
+  height: 2.5rem;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  border: 2px solid var(--color-border);
+  border-radius: 2rem;
+  background-color: #9addee;
+  background-image: linear-gradient(transparent, #fff8 120%);
+  box-shadow: var(--shadow-sm);
+  transition: background-color 600ms ease;
+
+  &:focus-visible {
+    outline: 3px solid var(--color-secondary);
+    outline-offset: 3px;
+  }
+
+  img {
+    position: absolute;
+    top: calc(50% - 1.125rem);
+    width: 2.25rem;
+    height: 2.25rem;
+    transform-origin: 50% calc(50% + 2.5rem);
+    transition: transform 440ms ease-in-out;
+    pointer-events: none;
+  }
+
+  .theme-toggle__sun {
+    left: 0;
+    transition-delay: 280ms;
+  }
+
+  .theme-toggle__moon {
+    right: 0;
+    transform: rotate(90deg);
+  }
+
+  &[aria-checked="true"] {
+    background-color: #211540;
+
+    .theme-toggle__sun {
+      transform: rotate(-90deg);
+      transition-delay: 0ms;
+    }
+
+    .theme-toggle__moon {
+      transform: rotate(0);
+      transition-delay: 280ms;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &,
+    img {
+      transition: none;
+    }
+  }
+}

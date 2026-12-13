@@ -99,6 +99,21 @@ it('reports errors and retries on reopen with an empty result', async () => {
   expect(await screen.findByText('Города не найдены')).toBeDefined()
 })
 
+it('fills both fields when the initial Prague forecast finishes loading', async () => {
+  const prague = { id: 109657, name: 'Prague', countryCode: 'CZ' }
+  const router = createMemoryRouter([{
+    path: '/', Component: App,
+    children: [{
+      id: 'weather', path: ':id', Component: () => null, HydrateFallback: () => null,
+      loader: async () => ({ city: prague }),
+    }],
+  }], { initialEntries: ['/109657'] })
+  await act(async () => { render(<RouterProvider router={router} />) })
+  expect(countryInput().value).toBe('Czechia')
+  expect(cityInput().value).toBe('Prague')
+  router.dispose()
+})
+
 it('clears the city on country change and restores both fields from route history', async () => {
   search().mockResolvedValue([madrid])
   const router = createMemoryRouter([{

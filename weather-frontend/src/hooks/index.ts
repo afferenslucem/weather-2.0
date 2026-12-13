@@ -1,1 +1,1 @@
-export { useDarkScheme } from './useDarkScheme'
+export { toggleTheme, useDarkScheme } from './useDarkScheme'
