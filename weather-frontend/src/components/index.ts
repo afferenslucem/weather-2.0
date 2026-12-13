@@ -2,3 +2,4 @@ export { ForecastCard, ForecastCardSkeleton, WeatherCard, WeatherCardSkeleton } 
 export { Digit, Humidity, LocalTime, Pressure, Temperature, Wind } from './displays'
 export * from './inputs'
 export { StatusBar } from './status-bar/StatusBar'
+export { SuggestedCities } from './suggested-cities/SuggestedCities'

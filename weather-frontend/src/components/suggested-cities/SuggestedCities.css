@@ -1,0 +1,65 @@
+.suggested-cities {
+  @media (width > 40rem) {
+    display: grid;
+    align-items: safe center;
+    width: var(--size-suggested-cities);
+    max-width: 100%;
+    min-height: 0;
+    /* A long list must not increase the height of the weather row. */
+    contain: size;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+
+  .suggested-cities__list {
+    display: grid;
+    gap: var(--space-8);
+    margin: 0;
+    padding: var(--space-8) 0 var(--space-8) var(--space-8);
+    list-style: none;
+
+    @media (max-width: 40rem) {
+      display: flex;
+      padding-inline: var(--space-12);
+      overflow-x: auto;
+
+      & > .suggested-cities__item {
+        flex: none;
+      }
+    }
+  }
+
+  .suggested-cities__item {
+    border: var(--radius-md) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .suggested-cities__link {
+    display: grid;
+    align-items: center;
+    min-height: calc(var(--space-32) + var(--space-12));
+    padding: var(--space-8) var(--space-12);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: var(--text-base) var(--font-body);
+    text-decoration: none;
+    white-space: nowrap;
+
+    @media (width > 40rem) {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    &:hover,
+    &:active,
+    &[aria-current="page"] {
+      background: var(--color-secondary);
+      color: var(--color-on-secondary);
+    }
+
+    &:focus-visible {
+      outline: var(--radius-sm) solid currentColor;
+      outline-offset: calc(-1 * var(--radius-md));
+    }
+  }
+}

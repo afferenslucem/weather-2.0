@@ -2,4 +2,10 @@
   display: grid;
   place-items: center;
   padding: var(--space-24);
+
+  @media (max-width: 40rem) {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    padding: var(--space-12);
+  }
 }

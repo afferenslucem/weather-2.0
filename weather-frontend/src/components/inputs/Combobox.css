@@ -57,6 +57,11 @@
       top: auto;
       bottom: calc(100% + var(--space-4));
     }
+
+    @media (max-width: 40rem) {
+      top: auto;
+      bottom: calc(100% + var(--space-4));
+    }
   }
 
   .combobox__panel {

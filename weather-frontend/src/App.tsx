@@ -1,5 +1,5 @@
 import { Outlet, useLocation, useRouteLoaderData } from 'react-router'
-import { StatusBar } from './components'
+import { StatusBar, SuggestedCities } from './components'
 import type { weatherLoader } from './pages'
 import './styles/layout.css'
 
@@ -12,6 +12,8 @@ function App() {
       <StatusBar key={location.key} city={weather?.city} />
 
       <Outlet />
+
+      <SuggestedCities />
     </div>
   )
 }
