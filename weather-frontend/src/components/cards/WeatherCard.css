@@ -10,7 +10,7 @@
   background: var(--color-surface);
   border: var(--radius-md) solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-card);
 
   h1,
   p,
@@ -31,9 +31,25 @@
     height: auto;
   }
 
+  .weather-card__summary {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    width: 100%;
+    font-size: var(--text-sm);
+    text-align: center;
+
+    img {
+      display: block;
+      width: 2rem;
+      margin: auto;
+    }
+  }
+
   .weather-card__temperature {
+    grid-column: 2;
     color: var(--color-primary);
-    font: 700 var(--text-xl)/1.2 var(--font-display);
+    font: 700 var(--text-lg)/1.2 var(--font-display);
   }
 
   .weather-card__details {

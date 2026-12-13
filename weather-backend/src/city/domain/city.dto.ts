@@ -17,12 +17,16 @@ export const cityIdParamSchema = z
   .transform(Number)
   .pipe(cityId);
 
+function emptyAsUndefined(value: unknown): unknown {
+  return typeof value === 'string' && !value.trim() ? undefined : value;
+}
+
 export const citySearchSchema = z
   .object({
-    name: name.optional(),
-    countryCode: countryCode.optional(),
-    page: z.int().positive().optional(),
-    pageSize: z.int().positive().optional(),
+    name: z.preprocess(emptyAsUndefined, name.optional()),
+    countryCode: z.preprocess(emptyAsUndefined, countryCode.optional()),
+    page: z.preprocess(emptyAsUndefined, z.int().positive().optional()),
+    pageSize: z.preprocess(emptyAsUndefined, z.int().positive().optional()),
   })
   .default({});
 

@@ -1,4 +1,5 @@
 import axios from 'axios'
+import type { City } from './SearchClient'
 
 type WeatherSnapshot<Measurements> = {
   timestamp: number
@@ -11,9 +12,14 @@ type Measurements = { temperature: number; humidity: number }
 type ApiWeather = WeatherSnapshot<Measurements & { pressure: number }>
 export type CurrentWeather = WeatherSnapshot<Measurements & { pressurePascals: number }>
 
+export type CurrentWeatherReport<Weather = CurrentWeather> = Weather & {
+  sunTimes?: { sunrise?: number; sunset?: number }
+  utcOffsetSeconds: number
+}
+
 export type WeatherResponse<Weather = CurrentWeather> = {
-  city: { id: number; name: string; countryCode: string }
-  current: Weather
+  city: City
+  current: CurrentWeatherReport<Weather>
   forecast: {
     periods: (Weather & { precipitationProbability: number })[]
     locationTimes: { utcOffsetSeconds: number }

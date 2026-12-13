@@ -227,6 +227,19 @@ describe('Backend HTTP API', () => {
     expect(cityRepository.search).toHaveBeenCalledWith(filters, false);
   });
 
+  it('ignores blank search filters and keeps the supplied country', async () => {
+    await new request.Test(app.getHttpServer(), 'QUERY', '/cities/search')
+      .send({ name: '', countryCode: 'RU' })
+      .expect(200, [cityWithoutRelations]);
+
+    await new request.Test(app.getHttpServer(), 'QUERY', '/cities/search')
+      .send({ name: '  ', countryCode: '', page: '', pageSize: '' })
+      .expect(200, [cityWithoutRelations]);
+
+    expect(cityRepository.search).toHaveBeenNthCalledWith(1, { countryCode: 'RU' }, false);
+    expect(cityRepository.search).toHaveBeenNthCalledWith(2, {}, false);
+  });
+
   it('searches with an empty body or without a body', async () => {
     await new request.Test(app.getHttpServer(), 'QUERY', '/cities/search')
       .send({})

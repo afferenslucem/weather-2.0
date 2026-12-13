@@ -6,7 +6,40 @@
 
 body {
   margin: 0;
+  isolation: isolate;
   background: var(--color-background);
   color: var(--color-text);
   font: var(--text-base)/1.5 var(--font-body);
+}
+
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+body::before {
+  background:
+    radial-gradient(ellipse 75% 62% at 50% 108%, #fff5b8, transparent 90%),
+    linear-gradient(#c6b8eb, #ffae85 42%, #ff943f 75%, #ffc568);
+}
+
+body::after {
+  background:
+    radial-gradient(ellipse 66% 82% at 82% 108%, #91aff0, transparent 88%),
+    linear-gradient(#080f25, #152955 55%, #46417c);
+  opacity: 0;
+}
+
+:root[data-theme="dark"] body::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body::after {
+    transition: opacity 720ms ease-in-out;
+  }
 }
