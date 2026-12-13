@@ -6,6 +6,7 @@ import { DataSource } from 'typeorm';
 import { databaseEnvironmentSchema } from '../config/environment.js';
 import { City } from '../domain/city.entity.js';
 import { Coordinate } from '../domain/coordinate.entity.js';
+import { Suggestion } from '../domain/suggestion.entity.js';
 
 const envPath = resolve(import.meta.dirname, '../../../.env');
 const config = databaseEnvironmentSchema.parse({
@@ -20,7 +21,7 @@ export default new DataSource({
   username: config.WEATHER_DB_USER,
   password: config.WEATHER_DB_PASSWORD,
   database: config.WEATHER_DB_NAME,
-  entities: [City, Coordinate],
+  entities: [City, Coordinate, Suggestion],
   migrations: [resolve(import.meta.dirname, 'migrations/*.js')],
   synchronize: false,
 });

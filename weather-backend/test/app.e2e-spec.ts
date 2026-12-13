@@ -6,9 +6,11 @@ import { getDataSourceToken } from '@nestjs/typeorm';
 import axios, { type AxiosAdapter } from 'axios';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
+import { QueryFailedError } from 'typeorm';
 import { AppModule } from './../src/app.module.js';
 import { CityRepository } from '../src/city/index.ts';
 import { CoordinatesRepository } from '../src/coordinates/index.ts';
+import { Suggestion } from '../src/domain/suggestion.entity.js';
 
 describe('Backend HTTP API', () => {
   let app: INestApplication<App>;
@@ -44,6 +46,17 @@ describe('Backend HTTP API', () => {
     delete: vi.fn().mockResolvedValue(true),
   };
   const coordinatesRepository = { exists: vi.fn().mockResolvedValue(false) };
+  const suggestion = { cityId: 1, order: 1.5 };
+  const savedSuggestion = { id: 2, ...suggestion };
+  const suggestionWithCity = {
+    ...savedSuggestion,
+    city: { ...cityWithoutRelations, coordinateId: 2 },
+  };
+  const suggestionManager = {
+    find: vi.fn().mockResolvedValue([suggestionWithCity]),
+    save: vi.fn().mockResolvedValue(savedSuggestion),
+    delete: vi.fn().mockResolvedValue({ affected: 1 }),
+  };
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -62,7 +75,7 @@ describe('Backend HTTP API', () => {
       .overrideProvider(ConfigService)
       .useValue(new ConfigService(authConfig))
       .overrideProvider(getDataSourceToken())
-      .useValue({})
+      .useValue({ manager: suggestionManager })
       .overrideProvider(CityRepository)
       .useValue(cityRepository)
       .overrideProvider(CoordinatesRepository)
@@ -301,6 +314,84 @@ describe('Backend HTTP API', () => {
 
     expect(cityRepository.create).not.toHaveBeenCalled();
     expect(cityRepository.delete).not.toHaveBeenCalled();
+  });
+
+  it('lists suggestions publicly with their cities and without pagination', async () => {
+    await request(app.getHttpServer())
+      .get('/suggestions?page=2&pageSize=1')
+      .expect(200, [suggestionWithCity]);
+
+    expect(suggestionManager.find).toHaveBeenCalledExactlyOnceWith(Suggestion, {
+      relations: { city: true },
+      order: { order: 'ASC' },
+    });
+  });
+
+  it('requires authentication to create or delete a suggestion', async () => {
+    await request(app.getHttpServer())
+      .post('/suggestions')
+      .send(suggestion)
+      .expect(401);
+    await request(app.getHttpServer()).delete('/suggestions/2').expect(401);
+
+    expect(suggestionManager.save).not.toHaveBeenCalled();
+    expect(suggestionManager.delete).not.toHaveBeenCalled();
+  });
+
+  it('creates a suggestion and deletes it by ID', async () => {
+    await request(app.getHttpServer())
+      .post('/suggestions')
+      .set('Cookie', authCookie)
+      .send(suggestion)
+      .expect(201, savedSuggestion);
+    await request(app.getHttpServer())
+      .delete('/suggestions/2')
+      .set('Cookie', authCookie)
+      .expect(204);
+
+    expect(suggestionManager.save).toHaveBeenCalledExactlyOnceWith(
+      Suggestion,
+      suggestion,
+    );
+    expect(suggestionManager.delete).toHaveBeenCalledExactlyOnceWith(
+      Suggestion,
+      2,
+    );
+  });
+
+  it.each([
+    { cityId: 0, order: 1 },
+    { cityId: 1, order: 0 },
+    { cityId: 1, order: -1 },
+    { cityId: 1, order: '1' },
+  ])('rejects invalid suggestion input', async (input) => {
+    await request(app.getHttpServer())
+      .post('/suggestions')
+      .set('Cookie', authCookie)
+      .send(input)
+      .expect(400);
+
+    expect(suggestionManager.save).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['UQ_suggestion_city_id', 409],
+    ['UQ_suggestion_order', 409],
+    ['FK_suggestion_city', 404],
+  ] as const)('maps a violation of %s to HTTP %i', async (constraint, status) => {
+    const driverError = Object.assign(new Error('Constraint violation'), {
+      constraint,
+    });
+
+    suggestionManager.save.mockRejectedValueOnce(
+      new QueryFailedError('INSERT INTO "suggestion"', [], driverError),
+    );
+
+    await request(app.getHttpServer())
+      .post('/suggestions')
+      .set('Cookie', authCookie)
+      .send(suggestion)
+      .expect(status);
   });
 
   it.each([

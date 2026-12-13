@@ -13,7 +13,9 @@ import { validateEnvironment } from './config/environment.js';
 import { CoordinatesModule } from './coordinates/index.ts';
 import { City } from './domain/city.entity.js';
 import { Coordinate } from './domain/coordinate.entity.js';
+import { Suggestion } from './domain/suggestion.entity.js';
 import { HealthCheckModule } from './health-check/index.ts';
+import { SuggestionModule } from './suggestion/index.ts';
 import { WeatherModule } from './weather/index.ts';
 
 @Module({
@@ -27,6 +29,7 @@ import { WeatherModule } from './weather/index.ts';
     AuthModule,
     CoordinatesModule,
     CityModule,
+    SuggestionModule,
     HealthCheckModule,
     WeatherModule,
   ],
@@ -46,7 +49,7 @@ function configuteDB(): DynamicModule {
       username: config.get('WEATHER_DB_USER', { infer: true }),
       password: config.get('WEATHER_DB_PASSWORD', { infer: true }),
       database: config.get('WEATHER_DB_NAME', { infer: true }),
-      entities: [City, Coordinate],
+      entities: [City, Coordinate, Suggestion],
       synchronize: false,
     }),
   });
