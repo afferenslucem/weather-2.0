@@ -4,14 +4,35 @@
   grid-template-rows: auto 1fr;
 
   .app-layout__status-bar {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(4.5rem, 1fr) auto minmax(4.5rem, 1fr);
     gap: var(--space-8);
-    justify-content: center;
     padding: var(--space-8) var(--space-16);
     min-height: var(--space-32);
-    background: var(--color-surface);
+    background-color: var(--color-status-bar);
     border-bottom: 1px solid var(--color-border);
+
+    .theme-toggle {
+      grid-column: -2;
+      justify-self: end;
+    }
+
+    @media (max-width: 40rem) {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: background-color 720ms ease-in-out;
+    }
+  }
+
+  .app-layout__location-inputs {
+    grid-column: -3;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-8);
+    min-width: 0;
   }
 }
 

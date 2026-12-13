@@ -12,14 +12,16 @@ export function StatusBar({ city }: { city?: City }) {
 
   return (
     <header className="app-layout__status-bar">
-      <CountryCombobox countryCode={country.countryCode} onSelect={setSelectedCountry} />
+      <div className="app-layout__location-inputs">
+        <CountryCombobox countryCode={country.countryCode} onSelect={setSelectedCountry} />
 
-      <CityCombobox
-        key={country.countryCode}
-        countryCode={country.countryCode}
-        value={city?.countryCode === country.countryCode ? city : undefined}
-        onSelect={item => navigate(`/${item.id}`)}
-      />
+        <CityCombobox
+          key={country.countryCode}
+          countryCode={country.countryCode}
+          value={city?.countryCode === country.countryCode ? city : undefined}
+          onSelect={item => navigate(`/${item.id}`)}
+        />
+      </div>
       <ThemeToggle />
     </header>
   )

@@ -10,7 +10,7 @@
   background: var(--color-surface);
   border: var(--radius-md) solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
+  box-shadow: 4px 4px 0 var(--color-card-shadow);
 
   h1,
   p,
