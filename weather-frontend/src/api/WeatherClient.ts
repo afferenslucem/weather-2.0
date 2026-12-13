@@ -12,12 +12,14 @@ type Measurements = { temperature: number; humidity: number }
 type ApiWeather = WeatherSnapshot<Measurements & { pressure: number }>
 export type CurrentWeather = WeatherSnapshot<Measurements & { pressurePascals: number }>
 
+export type CurrentWeatherReport<Weather = CurrentWeather> = Weather & {
+  sunTimes?: { sunrise?: number; sunset?: number }
+  utcOffsetSeconds: number
+}
+
 export type WeatherResponse<Weather = CurrentWeather> = {
   city: City
-  current: Weather & {
-    sunTimes?: { sunrise?: number; sunset?: number }
-    utcOffsetSeconds: number
-  }
+  current: CurrentWeatherReport<Weather>
   forecast: {
     periods: (Weather & { precipitationProbability: number })[]
     locationTimes: { utcOffsetSeconds: number }

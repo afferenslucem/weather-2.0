@@ -50,6 +50,7 @@
   --radius-lg: 8px;
   --shadow-sm: 2px 2px 0 #d7bfd9;
   --color-card-shadow: #79577e;
+  --shadow-card: 4px 4px 0 var(--color-card-shadow);
 }
 
 :root[data-theme="dark"] {

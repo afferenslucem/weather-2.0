@@ -15,7 +15,7 @@
 
     & > li {
       display: grid;
-      filter: drop-shadow(4px 4px 0 var(--color-card-shadow));
+      filter: drop-shadow(var(--shadow-card));
     }
   }
 }

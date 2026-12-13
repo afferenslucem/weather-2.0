@@ -1,6 +1,6 @@
 import { Pixel } from '@react-pixel-ui/react'
 import { useId } from 'react'
-import type { WeatherResponse } from '../../api'
+import type { City, CurrentWeatherReport } from '../../api'
 import { useDarkScheme } from '../../hooks'
 import sunrise from '../../assets/icons/weather/sunrise.svg'
 import sunset from '../../assets/icons/weather/sunset.svg'
@@ -9,8 +9,8 @@ import { getWeatherIcon } from './weatherIcons'
 import './WeatherCard.css'
 
 type WeatherCardProps = {
-  city: WeatherResponse['city']
-  weather: WeatherResponse['current']
+  city: City
+  weather: CurrentWeatherReport
 }
 
 export function WeatherCard({ city, weather }: WeatherCardProps) {
