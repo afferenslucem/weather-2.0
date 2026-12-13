@@ -1,0 +1,48 @@
+.suggested-cities {
+  .suggested-cities__list {
+    display: grid;
+    gap: var(--space-8);
+    margin: 0;
+    padding: var(--space-8) 0 var(--space-8) var(--space-8);
+    list-style: none;
+
+    @media (max-width: 40rem) {
+      display: flex;
+      padding-inline: var(--space-12);
+      overflow-x: auto;
+
+      & > .suggested-cities__item {
+        flex: none;
+      }
+    }
+  }
+
+  .suggested-cities__item {
+    border: var(--radius-sm) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .suggested-cities__link {
+    display: grid;
+    align-items: center;
+    min-height: calc(var(--space-32) + var(--space-12));
+    padding: var(--space-8) var(--space-12);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: var(--text-base) var(--font-body);
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover,
+    &:active,
+    &[aria-current="page"] {
+      background: var(--color-secondary);
+      color: var(--color-on-secondary);
+    }
+
+    &:focus-visible {
+      outline: var(--radius-sm) solid currentColor;
+      outline-offset: calc(-1 * var(--radius-md));
+    }
+  }
+}

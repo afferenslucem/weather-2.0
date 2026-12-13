@@ -5,6 +5,16 @@
   gap: var(--space-8);
   width: 100%;
 
+  @media (max-width: 40rem) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: var(--size-weather-column);
+
+    & > .weather-card-frame {
+      width: 100%;
+    }
+  }
+
   .weather-page-layout__forecast {
     display: grid;
     grid-auto-rows: 1fr;

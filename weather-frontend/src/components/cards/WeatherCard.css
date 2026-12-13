@@ -12,6 +12,12 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
 
+  @media (max-width: 40rem) {
+    --size-weather-icon: var(--size-weather-icon-compact);
+    gap: var(--space-8);
+    padding: var(--space-12);
+  }
+
   h1,
   p,
   dl,

@@ -1,9 +1,52 @@
 .app-layout {
   min-height: 100svh;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template:
+    "status status" auto
+    "weather cities" 1fr
+    / minmax(0, 1fr) max-content;
+
+  & > .page {
+    grid-area: weather;
+  }
+
+  & > .suggested-cities {
+    grid-area: cities;
+    min-width: 0;
+    align-self: center;
+    justify-self: end;
+  }
+
+  @media (min-width: 60rem) {
+    grid-template:
+      "status status status" auto
+      ". weather cities" 1fr
+      / minmax(0, 1fr) minmax(0, var(--size-weather-layout)) minmax(0, 1fr);
+  }
+
+  @media (max-width: 40rem) {
+    height: 100dvh;
+    min-height: 0;
+    grid-template:
+      "weather" minmax(0, 1fr)
+      "cities" auto
+      "status" auto
+      / minmax(0, 1fr);
+
+    & > .page {
+      overflow-y: auto;
+    }
+
+    & > .suggested-cities {
+      justify-self: stretch;
+      background: var(--color-status-bar);
+      border-top: 1px solid var(--color-border);
+    }
+  }
 
   .app-layout__status-bar {
+    grid-area: status;
+    z-index: var(--layer-dropdown);
     display: grid;
     grid-template-columns: minmax(4.5rem, 1fr) auto minmax(4.5rem, 1fr);
     gap: var(--space-8);
@@ -19,6 +62,27 @@
 
     @media (max-width: 40rem) {
       grid-template-columns: minmax(0, 1fr) auto;
+      padding-inline: var(--space-12);
+      padding-bottom: calc(var(--space-8) + env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid var(--color-border);
+      border-bottom: 0;
+
+      & > .app-layout__location-inputs {
+        display: contents;
+
+        & > .combobox {
+          width: 100%;
+
+          &.city-combobox {
+            grid-column: 1 / -1;
+            grid-row: 2;
+          }
+        }
+      }
+
+      & > .theme-toggle {
+        grid-row: 1;
+      }
     }
 
     @media (prefers-reduced-motion: no-preference) {
