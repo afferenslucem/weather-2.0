@@ -55,8 +55,18 @@ describe('Backend HTTP API', () => {
   const suggestionManager = {
     find: vi.fn().mockResolvedValue([suggestionWithCity]),
     save: vi.fn().mockResolvedValue(savedSuggestion),
+    update: vi.fn().mockResolvedValue({ affected: 1 }),
     delete: vi.fn().mockResolvedValue({ affected: 1 }),
   };
+  const suggestionTransactionManager = {
+    find: vi.fn(),
+    query: vi.fn(),
+    update: vi.fn().mockResolvedValue({ affected: 1 }),
+  };
+  const suggestionTransaction = vi.fn(
+    (work: (manager: typeof suggestionTransactionManager) => Promise<unknown>) =>
+      work(suggestionTransactionManager),
+  );
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -75,7 +85,10 @@ describe('Backend HTTP API', () => {
       .overrideProvider(ConfigService)
       .useValue(new ConfigService(authConfig))
       .overrideProvider(getDataSourceToken())
-      .useValue({ manager: suggestionManager })
+      .useValue({
+        manager: suggestionManager,
+        transaction: suggestionTransaction,
+      })
       .overrideProvider(CityRepository)
       .useValue(cityRepository)
       .overrideProvider(CoordinatesRepository)
@@ -89,6 +102,22 @@ describe('Backend HTTP API', () => {
 
   it('GET /health reports that the backend is available', () => {
     return request(app.getHttpServer()).get('/health').expect(200).expect('ok');
+  });
+
+  it('GET /auth/me returns no content for a valid session', async () => {
+    await request(app.getHttpServer())
+      .get('/auth/me')
+      .set('Cookie', authCookie)
+      .expect('Cache-Control', 'no-store')
+      .expect(204, '');
+  });
+
+  it('GET /auth/me rejects missing and invalid sessions', async () => {
+    await request(app.getHttpServer()).get('/auth/me').expect(403);
+    await request(app.getHttpServer())
+      .get('/auth/me')
+      .set('Cookie', 'access_token=invalid')
+      .expect(403);
   });
 
   it('returns the saved city, current weather, and forecast from one request', async () => {
@@ -323,18 +352,27 @@ describe('Backend HTTP API', () => {
 
     expect(suggestionManager.find).toHaveBeenCalledExactlyOnceWith(Suggestion, {
       relations: { city: true },
-      order: { order: 'ASC' },
     });
   });
 
-  it('requires authentication to create or delete a suggestion', async () => {
+  it('requires authentication to create, update, swap or delete a suggestion', async () => {
     await request(app.getHttpServer())
       .post('/suggestions')
+      .send(suggestion)
+      .expect(401);
+    await request(app.getHttpServer())
+      .post('/suggestions/swap')
+      .send({ fromIndex: 0, toIndex: 1 })
+      .expect(401);
+    await request(app.getHttpServer())
+      .put('/suggestions/2')
       .send(suggestion)
       .expect(401);
     await request(app.getHttpServer()).delete('/suggestions/2').expect(401);
 
     expect(suggestionManager.save).not.toHaveBeenCalled();
+    expect(suggestionManager.update).not.toHaveBeenCalled();
+    expect(suggestionTransaction).not.toHaveBeenCalled();
     expect(suggestionManager.delete).not.toHaveBeenCalled();
   });
 
@@ -374,9 +412,131 @@ describe('Backend HTTP API', () => {
     expect(suggestionManager.save).not.toHaveBeenCalled();
   });
 
+  it('updates the city and position of an existing suggestion', async () => {
+    const updated = { cityId: 3, order: 2.5 };
+
+    await request(app.getHttpServer())
+      .put('/suggestions/2')
+      .set('Cookie', authCookie)
+      .send(updated)
+      .expect(204, '');
+
+    expect(suggestionManager.update).toHaveBeenCalledExactlyOnceWith(
+      Suggestion,
+      2,
+      updated,
+    );
+    expect(suggestionManager.save).not.toHaveBeenCalled();
+  });
+
+  it('returns 404 when an update matches no suggestion', async () => {
+    suggestionManager.update.mockResolvedValueOnce({ affected: 0 });
+
+    await request(app.getHttpServer())
+      .put('/suggestions/99')
+      .set('Cookie', authCookie)
+      .send(suggestion)
+      .expect(404);
+  });
+
+  it('rejects invalid suggestion updates', async () => {
+    await request(app.getHttpServer())
+      .put('/suggestions/2')
+      .set('Cookie', authCookie)
+      .send({ ...suggestion, order: 0 })
+      .expect(400);
+
+    expect(suggestionManager.update).not.toHaveBeenCalled();
+  });
+
+  it('returns a field-specific conflict for a duplicate city on update', async () => {
+    const driverError = Object.assign(new Error('Constraint violation'), {
+      constraint: 'UQ_suggestion_city_id',
+    });
+    suggestionManager.update.mockRejectedValueOnce(
+      new QueryFailedError('UPDATE "suggestion"', [], driverError),
+    );
+
+    const response = await request(app.getHttpServer())
+      .put('/suggestions/2')
+      .set('Cookie', authCookie)
+      .send(suggestion)
+      .expect(409);
+
+    expect(response.body).toMatchObject({ code: 'SUGGESTION_CITY_TAKEN' });
+  });
+
+  it('swaps rows with equal orders in one transaction', async () => {
+    const first = { id: 2, cityId: 1, order: 1.5, orderTieBreaker: null };
+    const second = { id: 3, cityId: 2, order: 1.5, orderTieBreaker: null };
+    suggestionTransactionManager.find.mockResolvedValueOnce([second, first]);
+
+    await request(app.getHttpServer())
+      .post('/suggestions/swap')
+      .set('Cookie', authCookie)
+      .send({ fromIndex: 0, toIndex: 1, expectedIds: [first.id, second.id] })
+      .expect(204, '');
+
+    expect(suggestionTransaction).toHaveBeenCalledOnce();
+    expect(suggestionTransactionManager.query).toHaveBeenCalledBefore(
+      suggestionTransactionManager.find,
+    );
+    expect(suggestionTransactionManager.update).toHaveBeenNthCalledWith(
+      1, Suggestion, first.id, { order: 1.5, orderTieBreaker: second.id },
+    );
+    expect(suggestionTransactionManager.update).toHaveBeenNthCalledWith(
+      2, Suggestion, second.id, { order: 1.5, orderTieBreaker: first.id },
+    );
+    expect(suggestionManager.update).not.toHaveBeenCalled();
+  });
+
+  it('lists equal orders using the stored tie-breaker without exposing it', async () => {
+    const { id, ...entry } = suggestionWithCity;
+    suggestionManager.find.mockResolvedValueOnce([
+      { ...entry, id, orderTieBreaker: 3 },
+      { ...entry, id: 3, orderTieBreaker: id },
+    ]);
+
+    await request(app.getHttpServer())
+      .get('/suggestions')
+      .expect(200, [{ ...entry, id: 3 }, { ...entry, id }]);
+  });
+
+  it('rejects stale indices without updating either row', async () => {
+    suggestionTransactionManager.find.mockResolvedValueOnce([savedSuggestion]);
+
+    const response = await request(app.getHttpServer())
+      .post('/suggestions/swap')
+      .set('Cookie', authCookie)
+      .send({ fromIndex: 0, toIndex: 1, expectedIds: [2, 3] })
+      .expect(409);
+
+    expect(response.body).toMatchObject({ code: 'SUGGESTION_LIST_CHANGED' });
+    expect(suggestionTransactionManager.update).not.toHaveBeenCalled();
+  });
+
+  it('rejects swaps with identical or out-of-range indices', async () => {
+    suggestionTransactionManager.find.mockResolvedValueOnce([savedSuggestion]);
+
+    await request(app.getHttpServer())
+      .post('/suggestions/swap')
+      .set('Cookie', authCookie)
+      .send({ fromIndex: 0, toIndex: 0 })
+      .expect(400);
+
+    expect(suggestionTransaction).not.toHaveBeenCalled();
+
+    await request(app.getHttpServer())
+      .post('/suggestions/swap')
+      .set('Cookie', authCookie)
+      .send({ fromIndex: 0, toIndex: 1 })
+      .expect(400);
+
+    expect(suggestionTransactionManager.update).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['UQ_suggestion_city_id', 409],
-    ['UQ_suggestion_order', 409],
     ['FK_suggestion_city', 404],
   ] as const)('maps a violation of %s to HTTP %i', async (constraint, status) => {
     const driverError = Object.assign(new Error('Constraint violation'), {

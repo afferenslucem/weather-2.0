@@ -9,6 +9,7 @@ import { JwtService } from '@nestjs/jwt';
 import type { Config } from '../../config/environment.ts';
 import {
   type AuthCredentials,
+  authCookieName,
   tokenLifetimeSeconds,
   type TokenSigningConfig,
 } from '../domain/index.ts';
@@ -23,6 +24,17 @@ export class AuthService {
     @Inject(JwtService) private readonly jwt: JwtService,
   ) {
     this.credentials = this.loadCredentials();
+  }
+
+  public hasValidSession(cookieHeader: string | undefined): boolean {
+    const cookiePrefix = `${authCookieName}=`;
+    const token = cookieHeader
+      ?.split(';')
+      .map((cookie) => cookie.trim())
+      .find((cookie) => cookie.startsWith(cookiePrefix))
+      ?.slice(cookiePrefix.length);
+
+    return !!token && this.verifyToken(token);
   }
 
   public verifyToken(token: string): boolean {

@@ -7,7 +7,6 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
-import { authCookieName } from '../domain/index.ts';
 import { AuthService } from '../services/index.ts';
 import { Public } from './public.decorator.ts';
 
@@ -24,28 +23,11 @@ export class AuthGuard implements CanActivate {
     }
 
     const request = context.switchToHttp().getRequest<Request>();
-    const token = this.readTokenFromCookie(request.headers.cookie);
 
-    this.checkToken(token);
-
-    return true;
-  }
-
-  private checkToken(token: string | undefined): void {
-    if (!token || !this.auth.verifyToken(token)) {
+    if (!this.auth.hasValidSession(request.headers.cookie)) {
       throw new UnauthorizedException();
     }
-  }
 
-  private readTokenFromCookie(
-    cookieHeader: string | undefined,
-  ): string | undefined {
-    const cookiePrefix = `${authCookieName}=`;
-
-    return cookieHeader
-      ?.split(';')
-      .map((cookie) => cookie.trim())
-      .find((cookie) => cookie.startsWith(cookiePrefix))
-      ?.slice(cookiePrefix.length);
+    return true;
   }
 }

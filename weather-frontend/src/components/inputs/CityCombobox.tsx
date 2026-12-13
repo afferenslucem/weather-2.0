@@ -7,14 +7,17 @@ const searchDelay = 250
 const pageSize = 100
 
 export type CityComboboxProps = {
-  countryCode: string
+  countryCode?: string
   value?: City
   onSelect: (city: City) => void
+  invalid?: boolean
+  describedBy?: string
+  floatingPopup?: boolean
 }
 
-export function CityCombobox({ countryCode, value, onSelect }: CityComboboxProps) {
+export function CityCombobox({ countryCode, value, onSelect, invalid, describedBy, floatingPopup }: CityComboboxProps) {
   const [search, setSearch] = useState<{ name: string; immediate: boolean }>()
-  const [cities, setCities] = useState<City[]>([])
+  const [result, setResult] = useState<{ countryCode?: string; cities: City[] }>()
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
 
   useEffect(() => {
@@ -28,7 +31,7 @@ export function CityCombobox({ countryCode, value, onSelect }: CityComboboxProps
       try {
         const results = await searchClient.searchCities({ countryCode, name, pageSize }, signal)
         if (signal.aborted) return
-        setCities(results)
+        setResult({ countryCode, cities: results })
         setStatus('idle')
       } catch {
         if (!signal.aborted) setStatus('error')
@@ -55,9 +58,12 @@ export function CityCombobox({ countryCode, value, onSelect }: CityComboboxProps
       label="Поиск города"
       placeholder="Найти город"
       value={value}
-      options={cities}
+      options={result?.countryCode === countryCode ? result?.cities ?? [] : []}
       getOptionKey={city => city.id}
-      getOptionLabel={city => city.name}
+      getOptionLabel={city => countryCode ? city.name : `${city.name} · ${city.countryCode}`}
+      invalid={invalid}
+      describedBy={describedBy}
+      floatingPopup={floatingPopup}
       loading={status === 'loading'}
       error={status === 'error' ? 'Не удалось загрузить города' : undefined}
       emptyMessage="Города не найдены"

@@ -1,0 +1,58 @@
+.admin-panel {
+  display: grid;
+  gap: var(--space-16);
+  min-width: 0;
+  padding: var(--space-24);
+  background: var(--color-surface);
+  border: var(--radius-md) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+
+  h1,
+  p {
+    margin: 0;
+  }
+
+  h1 {
+    font-size: var(--text-lg);
+  }
+
+  label {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  input,
+  button {
+    width: 100%;
+    min-width: 0;
+    padding: var(--space-8) var(--space-12);
+    border: var(--radius-sm) solid var(--color-border);
+    border-radius: var(--radius-md);
+    font: inherit;
+  }
+
+  input {
+    background: var(--color-background);
+    color: var(--color-text);
+  }
+
+  button {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    cursor: pointer;
+
+    &:disabled {
+      cursor: wait;
+    }
+  }
+
+  :is(input, button):focus-visible {
+    outline: var(--radius-sm) solid var(--color-secondary);
+    outline-offset: var(--space-4);
+  }
+
+  [role="alert"] {
+    color: var(--color-error);
+  }
+}

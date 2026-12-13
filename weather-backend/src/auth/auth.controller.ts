@@ -1,5 +1,8 @@
 import {
   Controller,
+  ForbiddenException,
+  Get,
+  Header,
   Headers,
   HttpCode,
   HttpStatus,
@@ -49,6 +52,15 @@ export class AuthController {
       ...this.cookieOptions,
       maxAge: tokenLifetimeSeconds * 1000,
     });
+  }
+
+  @Get('me')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Header('Cache-Control', 'no-store')
+  public me(@Headers('cookie') cookie: string | undefined): void {
+    if (!this.auth.hasValidSession(cookie)) {
+      throw new ForbiddenException();
+    }
   }
 
   @Post('logout')

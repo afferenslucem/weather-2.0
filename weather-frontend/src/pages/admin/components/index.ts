@@ -1,0 +1,1 @@
+export { SavedSuggestions } from './SavedSuggestions'

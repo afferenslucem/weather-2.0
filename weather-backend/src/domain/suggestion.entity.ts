@@ -11,7 +11,6 @@ import { City } from './city.entity.js';
 
 @Entity()
 @Unique('UQ_suggestion_city_id', ['cityId'])
-@Unique('UQ_suggestion_order', ['order'])
 @Check('CHK_suggestion_order', `"order" > 0 AND "order" < 'Infinity'`)
 export class Suggestion {
   @PrimaryGeneratedColumn({ primaryKeyConstraintName: 'PK_suggestion' })
@@ -22,6 +21,9 @@ export class Suggestion {
 
   @Column({ type: 'double precision' })
   order!: number;
+
+  @Column({ type: 'integer', nullable: true })
+  orderTieBreaker!: number | null;
 
   @ManyToOne(() => City, { nullable: false, onDelete: 'CASCADE' })
   @JoinColumn({
