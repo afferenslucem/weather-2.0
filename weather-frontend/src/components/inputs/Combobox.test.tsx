@@ -2,8 +2,8 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
-import App from '../App'
-import { SearchClient, type City } from '../api'
+import App from '../../App'
+import { SearchClient, type City } from '../../api'
 import { CityCombobox } from './CityCombobox'
 import { CountryCombobox } from './CountryCombobox'
 

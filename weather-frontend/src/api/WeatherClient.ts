@@ -14,7 +14,10 @@ export type CurrentWeather = WeatherSnapshot<Measurements & { pressurePascals: n
 
 export type WeatherResponse<Weather = CurrentWeather> = {
   city: City
-  current: Weather
+  current: Weather & {
+    sunTimes?: { sunrise?: number; sunset?: number }
+    utcOffsetSeconds: number
+  }
   forecast: {
     periods: (Weather & { precipitationProbability: number })[]
     locationTimes: { utcOffsetSeconds: number }

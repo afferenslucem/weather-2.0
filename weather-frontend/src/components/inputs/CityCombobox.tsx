@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { SearchClient, type City } from '../api'
+import { SearchClient, type City } from '../../api'
 import { Combobox } from './Combobox'
 
 const searchClient = new SearchClient()
