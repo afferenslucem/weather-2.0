@@ -7,11 +7,13 @@ afterEach(() => {
 })
 
 it.each([
-  ['', { countryCode: 'RU' }],
-  ['  Чел ', { countryCode: 'RU', name: 'Чел' }],
-] as const)('searches cities for "%s"', async (text, filters) => {
+  {},
+  { countryCode: 'RU' },
+  { name: 'Чел' },
+  { countryCode: 'RU', name: 'Чел', page: 2, pageSize: 10 },
+])('searches cities with %j', async request => {
   const cities = [{ id: 30872, name: 'Челябинск', countryCode: 'RU' }]
-  const request = vi.spyOn(axios, 'request').mockResolvedValue({
+  const query = vi.spyOn(axios, 'query').mockResolvedValue({
     data: cities,
     status: 200,
     statusText: 'OK',
@@ -20,11 +22,6 @@ it.each([
   })
   const { signal } = new AbortController()
 
-  await expect(new SearchClient().searchCities('RU', text, signal)).resolves.toEqual(cities)
-  expect(request).toHaveBeenCalledWith({
-    method: 'QUERY',
-    url: '/cities/search',
-    data: filters,
-    signal,
-  })
+  await expect(new SearchClient().searchCities(request, signal)).resolves.toEqual(cities)
+  expect(query).toHaveBeenCalledWith('/cities/search', request, { signal })
 })

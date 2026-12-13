@@ -1,0 +1,126 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { afterEach, expect, it, vi } from 'vitest'
+import App from '../App'
+import { SearchClient, type City } from '../api'
+import { CityCombobox } from './CityCombobox'
+import { CountryCombobox } from './CountryCombobox'
+
+const moscow = { id: 1, name: 'Moscow', countryCode: 'RU' }
+const kazan = { id: 2, name: 'Kazan', countryCode: 'RU' }
+const madrid = { id: 3, name: 'Madrid', countryCode: 'ES' }
+const cityInput = () => screen.getByRole<HTMLInputElement>('combobox', { name: 'Поиск города' })
+const countryInput = () => screen.getByRole<HTMLInputElement>('combobox', { name: 'Страна' })
+const search = () => vi.spyOn(SearchClient.prototype, 'searchCities')
+
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+it('opens on click, filters countries and selects by mouse', () => {
+  const onSelect = vi.fn()
+  render(<CountryCombobox countryCode="RU" onSelect={onSelect} />)
+  fireEvent.click(countryInput())
+  expect(screen.getAllByRole('option')).toHaveLength(5)
+  fireEvent.change(countryInput(), { target: { value: 'spA' } })
+  fireEvent.click(screen.getByRole('option', { name: 'Spain' }))
+  expect(onSelect).toHaveBeenCalledWith({ name: 'Spain', countryCode: 'ES' })
+  expect(screen.queryByRole('listbox')).toBeNull()
+})
+
+it('restores the selected label on Escape and supports arrow keys and Enter', () => {
+  const onSelect = vi.fn()
+  render(<CountryCombobox countryCode="RU" onSelect={onSelect} />)
+  const input = countryInput()
+  fireEvent.focus(input)
+  fireEvent.change(input, { target: { value: 'Tur' } })
+  fireEvent.keyDown(input, { key: 'Escape' })
+  expect(input.value).toBe('Russia')
+  expect(screen.queryByRole('listbox')).toBeNull()
+  fireEvent.keyDown(input, { key: 'ArrowUp' })
+  fireEvent.keyDown(input, { key: 'Enter' })
+  expect(onSelect).toHaveBeenCalledWith({ name: 'Czechia', countryCode: 'CZ' })
+})
+
+it('loads only on open, debounces edits and ignores an aborted response', async () => {
+  vi.useFakeTimers()
+  let resolveFirst!: (items: City[]) => void
+  const client = search()
+    .mockImplementationOnce(() => new Promise(resolve => { resolveFirst = resolve }))
+    .mockResolvedValue([moscow])
+  const onSelect = vi.fn()
+  render(<CityCombobox countryCode="RU" onSelect={onSelect} />)
+  expect(client).not.toHaveBeenCalled()
+  const input = cityInput()
+  fireEvent.focus(input)
+  expect(client).toHaveBeenCalledTimes(1)
+  expect(screen.getByRole('status').textContent).toBe('Загрузка…')
+  for (const value of ['M', 'Mo', 'Mos']) fireEvent.change(input, { target: { value } })
+  expect(client.mock.calls[0][1]?.aborted).toBe(true)
+  await act(() => vi.advanceTimersByTimeAsync(249))
+  expect(client).toHaveBeenCalledTimes(1)
+  await act(() => vi.advanceTimersByTimeAsync(1))
+  expect(client).toHaveBeenCalledTimes(2)
+  expect(client.mock.calls[1][0]).toEqual({ name: 'Mos', countryCode: 'RU', pageSize: 100 })
+  await act(async () => resolveFirst([kazan]))
+  expect(screen.getByRole('option').textContent).toBe('Moscow')
+  fireEvent.keyDown(input, { key: 'ArrowDown' })
+  fireEvent.keyDown(input, { key: 'Enter' })
+  expect(onSelect).toHaveBeenCalledWith(moscow)
+})
+
+it('keeps matching results while loading and expands them on deletion', async () => {
+  vi.useFakeTimers()
+  const oblast = { ...moscow, id: 4, name: 'Moscow Oblast' }
+  search().mockResolvedValueOnce([moscow, kazan]).mockResolvedValueOnce([moscow, oblast])
+    .mockResolvedValueOnce([moscow, kazan])
+  render(<CityCombobox countryCode="RU" onSelect={vi.fn()} />)
+  const input = cityInput()
+  await act(async () => { fireEvent.focus(input) })
+  fireEvent.change(input, { target: { value: 'Mos' } })
+  expect(screen.getByRole('option').textContent).toBe('Moscow')
+  await act(() => vi.advanceTimersByTimeAsync(250))
+  expect(screen.getAllByRole('option')).toHaveLength(2)
+  fireEvent.change(input, { target: { value: '' } })
+  await act(() => vi.advanceTimersByTimeAsync(250))
+  expect(screen.getByRole('option', { name: 'Kazan' })).toBeDefined()
+})
+
+it('reports errors and retries on reopen with an empty result', async () => {
+  search().mockRejectedValueOnce(new Error()).mockResolvedValueOnce([])
+  render(<CityCombobox countryCode="RU" onSelect={vi.fn()} />)
+  fireEvent.focus(cityInput())
+  expect(await screen.findByRole('alert')).toBeDefined()
+  fireEvent.blur(cityInput())
+  fireEvent.focus(cityInput())
+  expect(await screen.findByText('Города не найдены')).toBeDefined()
+})
+
+it('clears the city on country change and restores both fields from route history', async () => {
+  search().mockResolvedValue([madrid])
+  const router = createMemoryRouter([{
+    path: '/', Component: App,
+    children: [{
+      id: 'weather', path: ':id', Component: () => null, HydrateFallback: () => null,
+      loader: ({ params }) => ({ city: params.id === '1' ? moscow : madrid }),
+    }],
+  }], { initialEntries: ['/1'] })
+  render(<RouterProvider router={router} />)
+  await screen.findByDisplayValue('Moscow')
+  fireEvent.click(countryInput())
+  fireEvent.click(screen.getByRole('option', { name: 'Spain' }))
+  expect(cityInput().value).toBe('')
+  fireEvent.click(cityInput())
+  fireEvent.click(await screen.findByRole('option', { name: 'Madrid' }))
+  await screen.findByDisplayValue('Madrid')
+  await act(() => router.navigate(-1))
+  expect(countryInput().value).toBe('Russia')
+  expect(cityInput().value).toBe('Moscow')
+  await act(() => router.navigate(1))
+  expect(countryInput().value).toBe('Spain')
+  expect(cityInput().value).toBe('Madrid')
+  router.dispose()
+})

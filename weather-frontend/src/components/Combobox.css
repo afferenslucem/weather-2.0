@@ -1,0 +1,108 @@
+.combobox {
+  position: relative;
+  width: min(100%, var(--size-country-input));
+  min-width: 0;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: var(--space-16);
+    width: var(--space-12);
+    height: var(--space-8);
+    background: var(--color-secondary);
+    clip-path: polygon(0 0, 100% 0, 100% 33%, 80% 33%, 80% 66%, 60% 66%,
+      60% 100%, 40% 100%, 40% 66%, 20% 66%, 20% 33%, 0 33%);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  &:has(input[aria-expanded="true"])::after {
+    transform: translateY(-50%) scaleY(-1);
+  }
+
+  &.city-combobox {
+    width: min(100%, var(--size-city-input));
+  }
+
+  input {
+    width: 100%;
+    padding: var(--space-8) var(--space-32) var(--space-8) var(--space-12);
+    border: var(--radius-sm) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-background);
+    color: var(--color-text);
+    font: var(--text-base) var(--font-body);
+    caret-color: var(--color-primary);
+
+    &::placeholder {
+      color: var(--color-text-muted);
+    }
+
+    &:focus {
+      outline: var(--radius-sm) solid var(--color-primary);
+      outline-offset: calc(-1 * var(--radius-sm));
+      border-color: var(--color-primary);
+      background: var(--color-surface);
+    }
+  }
+
+  & > .combobox__popup {
+    position: absolute;
+    z-index: var(--layer-dropdown);
+    top: calc(100% + var(--space-4));
+    width: 100%;
+
+    &.above {
+      top: auto;
+      bottom: calc(100% + var(--space-4));
+    }
+  }
+
+  .combobox__panel {
+    background: var(--color-surface);
+    border: var(--radius-sm) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    padding: var(--space-4);
+
+    & > ul {
+      margin: 0;
+      padding: 0;
+      max-height: min(40svh, var(--size-combobox-list));
+      touch-action: pan-y;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      list-style: none;
+      scrollbar-color: var(--color-border) var(--color-surface);
+      scrollbar-width: thin;
+
+      & > li {
+        padding: var(--space-8);
+        border-radius: var(--radius-none);
+        overflow-wrap: anywhere;
+        cursor: pointer;
+
+        &[aria-selected="true"] {
+          color: var(--color-primary);
+          font-weight: 700;
+        }
+
+        &.active {
+          color: var(--color-on-secondary);
+          background: var(--color-secondary);
+        }
+      }
+    }
+
+    & > [role="status"], & > [role="alert"] {
+      padding: var(--space-8);
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+
+      &[role="alert"] {
+        color: var(--color-error);
+      }
+    }
+  }
+}

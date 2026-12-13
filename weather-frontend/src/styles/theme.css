@@ -37,6 +37,10 @@
   --space-32: 2rem;
 
   --size-weather-card: 18rem;
+  --size-country-input: 14ch;
+  --size-city-input: 18rem;
+  --size-combobox-list: 18rem;
+  --layer-dropdown: 5;
   --size-weather-icon: 8rem;
 
   --radius-none: 0;

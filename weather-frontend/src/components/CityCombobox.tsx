@@ -1,72 +1,73 @@
-import { Pixel } from '@react-pixel-ui/react'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { SearchClient, type City } from '../api'
-import './CityCombobox.css'
+import { Combobox } from './Combobox'
 
 const searchClient = new SearchClient()
+const searchDelay = 250
+const pageSize = 100
 
 export type CityComboboxProps = {
   countryCode: string
+  value?: City
   onSelect: (city: City) => void
 }
 
-export function CityCombobox({ countryCode, onSelect }: CityComboboxProps) {
-  const listId = useId()
-  const [text, setText] = useState('')
-  const [focused, setFocused] = useState(false)
+export function CityCombobox({ countryCode, value, onSelect }: CityComboboxProps) {
+  const [search, setSearch] = useState<{ name: string; immediate: boolean }>()
   const [cities, setCities] = useState<City[]>([])
-  const [failed, setFailed] = useState(false)
+  const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
 
   useEffect(() => {
-    if (!focused) return
+    if (!search) return
 
     const controller = new AbortController()
-    
     const { signal } = controller
+    const { name, immediate } = search
 
-    searchClient.searchCities(countryCode, text, signal).then(
-      results => {
-        if (!signal.aborted) setCities(results)
-      },
-      () => {
-        if (!signal.aborted) setFailed(true)
-      },
-    )
+    async function load() {
+      try {
+        const results = await searchClient.searchCities({ countryCode, name, pageSize }, signal)
+        if (signal.aborted) return
+        setCities(results)
+        setStatus('idle')
+      } catch {
+        if (!signal.aborted) setStatus('error')
+      }
+    }
 
-    return () => controller.abort()
-  }, [countryCode, focused, text])
+    const timer = immediate ? undefined : setTimeout(load, searchDelay)
+    if (immediate) void load()
 
-  function handleChange(value: string) {
-    setText(value)
-    setFailed(false)
-    const city = cities.find(item => item.countryCode === countryCode && item.name === value)
-    if (city) onSelect(city)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [countryCode, search])
+
+  function searchFor(text: string, immediate = false) {
+    setStatus('loading')
+    setSearch({ name: text.trim(), immediate })
   }
 
   return (
-    <div className="city-combobox">
-      <Pixel size={2}>
-        <input
-          aria-label="Поиск города"
-          placeholder="Найти город"
-          autoComplete="off"
-          maxLength={256}
-          list={listId}
-          value={text}
-          onFocus={() => {
-            setFocused(true)
-            setFailed(false)
-          }}
-          onBlur={() => setFocused(false)}
-          onChange={event => handleChange(event.target.value)}
-        />
-      </Pixel>
-
-      <datalist id={listId}>
-        {cities.map(city => <option key={city.id} value={city.name} />)}
-      </datalist>
-
-      {failed && <span role="alert">Не удалось загрузить города</span>}
-    </div>
+    <Combobox
+      className="city-combobox"
+      label="Поиск города"
+      placeholder="Найти город"
+      value={value}
+      options={cities}
+      getOptionKey={city => city.id}
+      getOptionLabel={city => city.name}
+      loading={status === 'loading'}
+      error={status === 'error' ? 'Не удалось загрузить города' : undefined}
+      emptyMessage="Города не найдены"
+      onOpen={() => searchFor('', true)}
+      onSearch={searchFor}
+      onClose={() => {
+        setSearch(undefined)
+        setStatus('idle')
+      }}
+      onSelect={onSelect}
+    />
   )
 }

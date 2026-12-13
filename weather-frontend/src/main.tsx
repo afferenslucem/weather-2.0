@@ -24,6 +24,7 @@ const router = createBrowserRouter([
       },
       {
         path: ':id',
+        id: 'weather',
         loader: weatherLoader,
         Component: WeatherPage,
         HydrateFallback: WeatherPageLoading,
