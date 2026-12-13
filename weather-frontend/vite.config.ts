@@ -9,6 +9,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     server: {
       proxy: {
+        '/cities': WEATHER_BACKEND_URL || 'http://127.0.0.1:43000',
         '/weather': WEATHER_BACKEND_URL || 'http://127.0.0.1:43000',
       },
     },

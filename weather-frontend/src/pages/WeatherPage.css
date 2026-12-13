@@ -8,7 +8,7 @@
   .weather-page-layout__forecast {
     display: grid;
     grid-auto-rows: 1fr;
-    gap: var(--space-4);
+    gap: var(--space-8);
     margin: 0;
     padding: 0;
     list-style: none;
