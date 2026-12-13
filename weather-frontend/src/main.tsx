@@ -4,11 +4,14 @@ import { createBrowserRouter, replace } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import './index.css'
 import App from './App.tsx'
+import { Page } from './layout'
 import {
   WeatherPage,
   WeatherPageError,
   WeatherPageLoading,
   weatherLoader,
+  weatherSuggestionsLoader,
+  weatherSuggestionsRouteId,
 } from './pages'
 
 const chelyabinskId = 30872
@@ -23,12 +26,31 @@ const router = createBrowserRouter([
         HydrateFallback: WeatherPageLoading,
       },
       {
-        path: ':id',
-        id: 'weather',
-        loader: weatherLoader,
-        Component: WeatherPage,
-        HydrateFallback: WeatherPageLoading,
-        ErrorBoundary: WeatherPageError,
+        path: 'admin',
+        hydrateFallbackElement: <Page><p role="status">Загрузка…</p></Page>,
+        children: [
+          {
+            index: true,
+            lazy: async () => (await import('./pages/admin')).adminPanelRoute,
+          },
+          {
+            path: 'login',
+            lazy: async () => (await import('./pages/admin')).adminLoginRoute,
+          },
+        ],
+      },
+      {
+        id: weatherSuggestionsRouteId,
+        loader: weatherSuggestionsLoader,
+        children: [
+          {
+            path: ':id',
+            loader: weatherLoader,
+            Component: WeatherPage,
+            HydrateFallback: WeatherPageLoading,
+            ErrorBoundary: WeatherPageError,
+          },
+        ],
       },
     ],
   },

@@ -1,1 +1,8 @@
-export { WeatherPage, WeatherPageError, WeatherPageLoading, weatherLoader } from './WeatherPage'
+export {
+  WeatherPage,
+  WeatherPageError,
+  WeatherPageLoading,
+  weatherLoader,
+  weatherSuggestionsLoader,
+  weatherSuggestionsRouteId,
+} from './WeatherPage'

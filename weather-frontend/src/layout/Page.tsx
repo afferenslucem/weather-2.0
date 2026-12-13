@@ -3,8 +3,9 @@ import './Page.css'
 
 type PageProps = {
   children: ReactNode
+  className?: string
 }
 
-export function Page({ children }: PageProps) {
-  return <main className="page">{children}</main>
+export function Page({ children, className }: PageProps) {
+  return <main className={className ? `page ${className}` : 'page'}>{children}</main>
 }

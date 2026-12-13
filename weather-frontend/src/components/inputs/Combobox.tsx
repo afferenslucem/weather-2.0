@@ -1,5 +1,6 @@
 import { Pixel } from '@react-pixel-ui/react'
-import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useComboboxPopup } from './useComboboxPopup'
 import './Combobox.css'
 
 export type ComboboxProps<T> = {
@@ -17,17 +18,22 @@ export type ComboboxProps<T> = {
   error?: string
   emptyMessage?: string
   className?: string
+  invalid?: boolean
+  describedBy?: string
+  onClear?: () => void
+  floatingPopup?: boolean
 }
 
 export function Combobox<T>({
   label, placeholder, value, options, getOptionKey, getOptionLabel, onSelect,
   onOpen, onClose, onSearch, loading, error, emptyMessage = 'Ничего не найдено', className = '',
+  invalid, describedBy, onClear, floatingPopup,
 }: ComboboxProps<T>) {
   const listId = useId()
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
   const [open, setOpen] = useState(false)
-  const [above, setAbove] = useState(false)
+  const { popup, above } = useComboboxPopup(input, open, floatingPopup)
   const [draft, setDraft] = useState<string>()
   const [activeKey, setActiveKey] = useState<string | number>()
   const selectedLabel = value === undefined ? '' : getOptionLabel(value)
@@ -37,22 +43,6 @@ export function Combobox<T>({
     : options
   const index = visible.findIndex(item => getOptionKey(item) === activeKey)
   const active = visible[index]
-
-  useLayoutEffect(() => {
-    if (!open) return
-    function position() {
-      const rect = input.current?.getBoundingClientRect()
-      if (rect) setAbove(rect.top > window.innerHeight - rect.bottom)
-    }
-
-    position()
-    window.addEventListener('resize', position)
-    window.addEventListener('scroll', position, true)
-    return () => {
-      window.removeEventListener('resize', position)
-      window.removeEventListener('scroll', position, true)
-    }
-  }, [open])
 
   function show() {
     if (open) return
@@ -82,16 +72,24 @@ export function Combobox<T>({
     onSearch?.(text)
   }
 
+  function finishEditing() {
+    if (value !== undefined && draft?.trim() === '') onClear?.()
+    close()
+  }
+
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.nativeEvent.isComposing) return
 
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && open) {
+      event.preventDefault()
       close()
     } else if (event.key === 'Enter' && open) {
+      event.preventDefault()
       const match = active ?? visible.find(item => getOptionLabel(item).toLowerCase() === filter)
       if (match !== undefined) {
-        event.preventDefault()
         choose(match)
+      } else if (onClear && draft?.trim() === '') {
+        finishEditing()
       }
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
@@ -117,13 +115,15 @@ export function Combobox<T>({
           aria-controls={open ? listId : undefined}
           aria-activedescendant={open && index >= 0 ? `${listId}-${index}` : undefined}
           aria-autocomplete="list"
+          aria-invalid={invalid}
+          aria-describedby={describedBy}
           placeholder={placeholder}
           autoComplete="off"
           maxLength={256}
           value={draft ?? selectedLabel}
           onFocus={show}
           onClick={show}
-          onBlur={close}
+          onBlur={finishEditing}
           onKeyDown={handleKeyDown}
           onChange={event => edit(event.target.value)}
         />
@@ -131,7 +131,9 @@ export function Combobox<T>({
 
       {open && (
         <div
+          ref={popup}
           className={`combobox__popup${above ? ' above' : ''}`}
+          popover={floatingPopup ? 'manual' : undefined}
           onMouseDown={event => event.preventDefault()}
         >
           <Pixel size={2}>

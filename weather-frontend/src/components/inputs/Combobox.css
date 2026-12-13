@@ -62,6 +62,24 @@
       top: auto;
       bottom: calc(100% + var(--space-4));
     }
+
+    &:popover-open {
+      position: fixed;
+      inset: var(--combobox-popup-edge) auto auto var(--combobox-popup-left);
+      width: var(--combobox-popup-width);
+      max-height: max(0px, calc(var(--combobox-popup-space) - var(--space-4)));
+      margin: 0;
+      padding: 0;
+      overflow: auto;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      transform: translateY(var(--space-4));
+
+      &.above {
+        transform: translateY(calc(-100% - var(--space-4)));
+      }
+    }
   }
 
   .combobox__panel {

@@ -1,0 +1,98 @@
+.suggestion-dialog {
+  width: min(var(--size-admin-dialog), calc(100% - var(--space-24)));
+  max-height: calc(100dvh - var(--space-24));
+  padding: var(--space-24);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: var(--radius-md) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+
+  &::backdrop {
+    background: var(--color-dialog-backdrop);
+  }
+
+  form,
+  fieldset,
+  label,
+  .suggestion-dialog__city-search {
+    display: grid;
+    min-width: 0;
+    gap: var(--space-4);
+  }
+
+  form {
+    gap: var(--space-16);
+  }
+
+  fieldset {
+    gap: var(--space-12);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  h2,
+  p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  h2 {
+    font-size: var(--text-lg);
+  }
+
+  & > :is(h2, p) {
+    margin-block-end: var(--space-16);
+  }
+
+  label > input {
+    width: 100%;
+    min-height: var(--size-admin-control);
+    padding: var(--space-8) var(--space-12);
+    border: var(--radius-sm) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-background);
+    color: var(--color-text);
+    font: inherit;
+
+    &:focus-visible {
+      outline: var(--radius-sm) solid var(--color-primary);
+      outline-offset: calc(-1 * var(--space-4));
+    }
+
+    &[aria-invalid="true"] {
+      outline: var(--radius-sm) solid var(--color-error);
+      outline-offset: calc(-1 * var(--space-4));
+    }
+  }
+
+  .city-combobox:has(input[aria-invalid="true"]) {
+    outline: var(--radius-sm) solid var(--color-error);
+    outline-offset: var(--space-4);
+  }
+
+  [role="alert"] {
+    color: var(--color-error);
+  }
+
+  .suggestion-dialog__city {
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--space-12);
+  }
+
+  .suggestion-dialog__city-search > .combobox {
+    width: 100%;
+  }
+
+  @media (max-width: 40rem) {
+    padding: var(--space-16);
+
+    .suggestion-dialog__city {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

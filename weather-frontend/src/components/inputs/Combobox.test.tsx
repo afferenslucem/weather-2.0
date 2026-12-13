@@ -2,8 +2,8 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
-import App from '../../App'
-import { SearchClient, type City } from '../../api'
+import { SearchClient, type City, type WeatherResponse } from '../../api'
+import { WeatherPage, WeatherPageLoading } from '../../pages'
 import { CityCombobox } from './CityCombobox'
 import { CountryCombobox } from './CountryCombobox'
 
@@ -13,6 +13,20 @@ const madrid = { id: 3, name: 'Madrid', countryCode: 'ES' }
 const cityInput = () => screen.getByRole<HTMLInputElement>('combobox', { name: 'Поиск города' })
 const countryInput = () => screen.getByRole<HTMLInputElement>('combobox', { name: 'Страна' })
 const search = () => vi.spyOn(SearchClient.prototype, 'searchCities')
+
+function weatherFor(city: City): WeatherResponse {
+  return {
+    city,
+    current: {
+      timestamp: 0,
+      conditions: [],
+      measurements: { temperature: 0, humidity: 50, pressurePascals: 101_300 },
+      wind: { speed: 0 },
+      utcOffsetSeconds: 0,
+    },
+    forecast: { periods: [], locationTimes: { utcOffsetSeconds: 0 } },
+  }
+}
 
 afterEach(() => {
   cleanup()
@@ -102,11 +116,10 @@ it('reports errors and retries on reopen with an empty result', async () => {
 it('fills both fields when the initial Prague forecast finishes loading', async () => {
   const prague = { id: 109657, name: 'Prague', countryCode: 'CZ' }
   const router = createMemoryRouter([{
-    path: '/', Component: App,
-    children: [{
-      id: 'weather', path: ':id', Component: () => null, HydrateFallback: () => null,
-      loader: async () => ({ city: prague }),
-    }],
+    path: '/:id',
+    Component: WeatherPage,
+    HydrateFallback: WeatherPageLoading,
+    loader: async () => weatherFor(prague),
   }], { initialEntries: ['/109657'] })
   await act(async () => { render(<RouterProvider router={router} />) })
   expect(countryInput().value).toBe('Czechia')
@@ -117,11 +130,10 @@ it('fills both fields when the initial Prague forecast finishes loading', async 
 it('clears the city on country change and restores both fields from route history', async () => {
   search().mockResolvedValue([madrid])
   const router = createMemoryRouter([{
-    path: '/', Component: App,
-    children: [{
-      id: 'weather', path: ':id', Component: () => null, HydrateFallback: () => null,
-      loader: ({ params }) => ({ city: params.id === '1' ? moscow : madrid }),
-    }],
+    path: '/:id',
+    Component: WeatherPage,
+    HydrateFallback: WeatherPageLoading,
+    loader: ({ params }) => weatherFor(params.id === '1' ? moscow : madrid),
   }], { initialEntries: ['/1'] })
   render(<RouterProvider router={router} />)
   await screen.findByDisplayValue('Moscow')
