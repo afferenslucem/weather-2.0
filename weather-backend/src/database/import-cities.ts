@@ -11,6 +11,7 @@ const citySchema = z.object({
   name: z
     .string()
     .refine((name) => name.trim().length > 0)
+    .refine((name) => name.trim() !== '-')
     .refine((name) => Array.from(name).length <= 256)
     .refine((name) => !name.includes('\0')),
   country: z
