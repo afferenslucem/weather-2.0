@@ -1,9 +1,8 @@
 export {
   cityIdParamSchema,
-  cityCreateSchema,
   citySearchSchema,
   withRelationsSchema,
   type CityDTO,
-  type CityCreateDTO,
   type CitySearchDTO,
+  type CoordinateDTO,
 } from './city.dto.js';

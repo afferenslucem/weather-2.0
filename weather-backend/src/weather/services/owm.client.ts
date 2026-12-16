@@ -1,7 +1,7 @@
 import { BadGatewayException } from '@nestjs/common';
 import axios, { type AxiosInstance } from 'axios';
 import { z } from 'zod';
-import type { CoordinateDTO } from '../../coordinates/index.ts';
+import type { CoordinateDTO } from '../../city/index.ts';
 
 const currentResponseSchema = z.looseObject({ dt: z.number() });
 const forecastResponseSchema = z.looseObject({

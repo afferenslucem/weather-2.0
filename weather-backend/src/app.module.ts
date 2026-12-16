@@ -10,7 +10,6 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/index.ts';
 import { CityModule } from './city/index.ts';
 import { validateEnvironment } from './config/environment.js';
-import { CoordinatesModule } from './coordinates/index.ts';
 import { City } from './domain/city.entity.js';
 import { Coordinate } from './domain/coordinate.entity.js';
 import { Suggestion } from './domain/suggestion.entity.js';
@@ -27,7 +26,6 @@ import { WeatherModule } from './weather/index.ts';
     }),
     configuteDB(),
     AuthModule,
-    CoordinatesModule,
     CityModule,
     SuggestionModule,
     HealthCheckModule,

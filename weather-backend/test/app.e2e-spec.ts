@@ -9,7 +9,6 @@ import { App } from 'supertest/types.js';
 import { QueryFailedError } from 'typeorm';
 import { AppModule } from './../src/app.module.js';
 import { CityRepository } from '../src/city/index.ts';
-import { CoordinatesRepository } from '../src/coordinates/index.ts';
 import { Suggestion } from '../src/domain/suggestion.entity.js';
 
 describe('Backend HTTP API', () => {
@@ -42,10 +41,7 @@ describe('Backend HTTP API', () => {
       .mockImplementation((_filters, withRelations: boolean) =>
         Promise.resolve([withRelations ? savedCity : cityWithoutRelations]),
       ),
-    create: vi.fn().mockResolvedValue(savedCity),
-    delete: vi.fn().mockResolvedValue(true),
   };
-  const coordinatesRepository = { exists: vi.fn().mockResolvedValue(false) };
   const suggestion = { cityId: 1, order: 1.5 };
   const savedSuggestion = { id: 2, ...suggestion };
   const suggestionWithCity = {
@@ -91,8 +87,6 @@ describe('Backend HTTP API', () => {
       })
       .overrideProvider(CityRepository)
       .useValue(cityRepository)
-      .overrideProvider(CoordinatesRepository)
-      .useValue(coordinatesRepository)
       .compile();
 
     app = moduleFixture.createNestApplication();
@@ -205,19 +199,11 @@ describe('Backend HTTP API', () => {
     await request(app.getHttpServer()).get('/weather/1').expect(502);
   });
 
-  it('checks a numeric coordinate pair and rejects an out-of-range latitude', async () => {
+  it('does not expose the coordinate check endpoint', async () => {
     await request(app.getHttpServer())
       .get('/coordinates/check')
       .query(coordinates)
-      .expect(200, { exists: false, canCreate: true });
-
-    expect(coordinatesRepository.exists).toHaveBeenCalledWith(coordinates);
-
-    await request(app.getHttpServer())
-      .get('/coordinates/check?longitude=60.6&latitude=91')
-      .expect(400);
-
-    expect(coordinatesRepository.exists).toHaveBeenCalledTimes(1);
+      .expect(404);
   });
 
   it.each([
@@ -308,41 +294,17 @@ describe('Backend HTTP API', () => {
     expect(cityRepository.search).not.toHaveBeenCalled();
   });
 
-  it('creates a city with coordinates and deletes a city by numeric ID', async () => {
+  it('does not expose city write endpoints to an authenticated user', async () => {
     await request(app.getHttpServer())
       .post('/cities/create')
       .set('Cookie', authCookie)
       .send(city)
-      .expect(201, savedCity);
-
-    expect(cityRepository.create).toHaveBeenCalledWith(city);
+      .expect(404);
 
     await request(app.getHttpServer())
       .delete('/cities/1')
       .set('Cookie', authCookie)
-      .expect(204);
-
-    expect(cityRepository.delete).toHaveBeenCalledWith(1);
-  });
-
-  it('returns 404 when the city does not exist', async () => {
-    cityRepository.delete.mockResolvedValueOnce(false);
-
-    await request(app.getHttpServer())
-      .delete('/cities/2')
-      .set('Cookie', authCookie)
       .expect(404);
-  });
-
-  it('requires authentication to create or delete a city', async () => {
-    await request(app.getHttpServer())
-      .post('/cities/create')
-      .send(city)
-      .expect(401);
-    await request(app.getHttpServer()).delete('/cities/1').expect(401);
-
-    expect(cityRepository.create).not.toHaveBeenCalled();
-    expect(cityRepository.delete).not.toHaveBeenCalled();
   });
 
   it('lists suggestions publicly with their cities and without pagination', async () => {
@@ -569,11 +531,11 @@ describe('Backend HTTP API', () => {
     ['wrong user', jwt.sign({ sub: 'other-user' }, { expiresIn: 3600 })],
   ])('rejects a cookie with %s', async (_reason, token) => {
     await request(app.getHttpServer())
-      .delete('/cities/1')
+      .delete('/suggestions/2')
       .set('Cookie', `access_token=${token}`)
       .expect(401);
 
-    expect(cityRepository.delete).not.toHaveBeenCalled();
+    expect(suggestionManager.delete).not.toHaveBeenCalled();
   });
 
   afterEach(async () => {

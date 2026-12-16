@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
-import { CityService } from '../../city/index.ts';
-import type { CoordinateDTO } from '../../coordinates/index.ts';
+import { CityService, type CoordinateDTO } from '../../city/index.ts';
 import { CurrentWeatherDTO, WeatherForecastDTO, type CityWeatherDTO } from '../domain/index.ts';
 import { OWMClient } from './owm.client.ts';
 
