@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { getRequestLogContext } from '../../logging/index.ts';
 import { RedisService } from '../../redis/index.ts';
 
 @Injectable()
@@ -14,7 +15,7 @@ export class CacheClient {
 
       return value === null ? undefined : (JSON.parse(value) as TData);
     } catch (error) {
-      this.logger.warn('Could not read from the Redis cache', error);
+      this.logFailure('read', key, error);
 
       return undefined;
     }
@@ -34,7 +35,7 @@ export class CacheClient {
 
       return true;
     } catch (error) {
-      this.logger.warn('Could not write to the Redis cache', error);
+      this.logFailure('write', key, error);
 
       return false;
     }
@@ -48,9 +49,23 @@ export class CacheClient {
 
       return true;
     } catch (error) {
-      this.logger.warn('Could not delete from the Redis cache', error);
+      this.logFailure('delete', key, error);
 
       return false;
     }
+  }
+
+  private logFailure(
+    operation: 'read' | 'write' | 'delete',
+    key: string,
+    error: unknown,
+  ): void {
+    this.logger.warn({
+      event: 'cache.operation_failed',
+      ...getRequestLogContext(),
+      operation,
+      key,
+      errorType: error instanceof Error ? error.name : undefined,
+    });
   }
 }

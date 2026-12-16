@@ -12,6 +12,7 @@ export const databaseEnvironmentSchema = z.object({
 });
 
 const environmentSchema = databaseEnvironmentSchema.extend({
+  LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   REDIS_HOST: z.string().trim().min(1).default('127.0.0.1'),
   REDIS_PORT: z.coerce.number().int().min(1).max(65535).default(6379),
   REDIS_PASSWORD: z.string().optional().transform((password) => password || undefined),
