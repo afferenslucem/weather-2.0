@@ -66,31 +66,57 @@ export class CacheService {
     hold: Promise<TData>,
   ): Promise<TData> {
     const deletion = this.invalidations.get(key);
+    const cached = await this.readCachedData<TData>(key, deletion);
 
-    if (!deletion || (await deletion)) {
-      const cached = await this.client.get<TData>(key);
-
-      if (cached !== undefined) {
-        return cached;
-      }
+    if (cached !== undefined) {
+      return cached;
     }
 
     const data = await load();
+    const canWrite = this.inFlight.get(key) === hold && data !== undefined;
 
-    if (this.inFlight.get(key) === hold && data !== undefined) {
-      const write = this.client.set(key, data, ttl);
-
-      this.writes.set(key, write);
-
-      const written = await write;
-
-      this.writes.delete(key);
-
-      if (written && this.invalidations.get(key) === deletion) {
-        this.invalidations.delete(key);
-      }
+    if (canWrite) {
+      await this.writeData(key, data, ttl, deletion);
     }
 
     return data;
+  }
+
+  private async readCachedData<TData>(
+    key: string,
+    deletion: Promise<boolean> | undefined,
+  ): Promise<TData | undefined> {
+    const canReadCache = await this.checkDeletion(deletion);
+
+    if (!canReadCache) {
+      return undefined;
+    }
+
+    return this.client.get<TData>(key);
+  }
+
+  private async checkDeletion(
+    deletion: Promise<boolean> | undefined,
+  ): Promise<boolean> {
+    return deletion === undefined || (await deletion);
+  }
+
+  private async writeData<TData>(
+    key: string,
+    data: TData,
+    ttl: number,
+    deletion: Promise<boolean> | undefined,
+  ): Promise<void> {
+    const write = this.client.set(key, data, ttl);
+
+    this.writes.set(key, write);
+
+    const written = await write;
+
+    this.writes.delete(key);
+
+    if (written && this.invalidations.get(key) === deletion) {
+      this.invalidations.delete(key);
+    }
   }
 }

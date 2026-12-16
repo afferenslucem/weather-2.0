@@ -38,9 +38,7 @@ export class CacheInterceptor implements NestInterceptor {
     next: CallHandler<unknown>,
   ): Observable<unknown> {
     const options = this.reflector.get(CacheMetadata, context.getHandler());
-    const { params } = context.switchToHttp().getRequest<Request>();
-    const key =
-      typeof options.key === 'string' ? options.key : options.key(params);
+    const key = this.getCacheKey(context, options.key);
 
     if (key === undefined) {
       return next.handle();
@@ -51,5 +49,18 @@ export class CacheInterceptor implements NestInterceptor {
         lastValueFrom(next.handle()),
       ),
     );
+  }
+
+  private getCacheKey(
+    context: ExecutionContext,
+    key: CacheOptions['key'],
+  ): string | undefined {
+    if (typeof key === 'string') {
+      return key;
+    }
+
+    const { params } = context.switchToHttp().getRequest<Request>();
+
+    return key(params);
   }
 }
