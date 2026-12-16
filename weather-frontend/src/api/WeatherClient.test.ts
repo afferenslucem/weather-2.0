@@ -2,6 +2,9 @@ import axios from 'axios'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { WeatherClient } from './index'
 
+const http = axios.create()
+const weather = new WeatherClient(http)
+
 const current = {
   timestamp: 1_800_000_000,
   conditions: [{ iconCode: '01d', description: 'ясно' }],
@@ -28,10 +31,10 @@ afterEach(() => {
 
 describe('WeatherClient.getWeather', () => {
   it('requests the city with strict JSON parsing and forwards the abort signal', async () => {
-    const request = vi.spyOn(axios, 'get').mockResolvedValue({ data })
+    const request = vi.spyOn(http, 'get').mockResolvedValue({ data })
     const { signal } = new AbortController()
 
-    await new WeatherClient().getWeather(30872, signal)
+    await weather.getWeather(30872, signal)
 
     expect(request).toHaveBeenCalledExactlyOnceWith('/weather/30872', {
       signal,
@@ -41,9 +44,9 @@ describe('WeatherClient.getWeather', () => {
   })
 
   it('normalizes pressure for the current weather and forecast periods', async () => {
-    vi.spyOn(axios, 'get').mockResolvedValue({ data })
+    vi.spyOn(http, 'get').mockResolvedValue({ data })
 
-    await expect(new WeatherClient().getWeather(30872)).resolves.toEqual({
+    await expect(weather.getWeather(30872)).resolves.toEqual({
       city: data.city,
       current: {
         ...current,
@@ -60,15 +63,15 @@ describe('WeatherClient.getWeather', () => {
   })
 
   it('rejects a response without forecast periods', async () => {
-    vi.spyOn(axios, 'get').mockResolvedValue({ data: { ...data, forecast: {} } })
+    vi.spyOn(http, 'get').mockResolvedValue({ data: { ...data, forecast: {} } })
 
-    await expect(new WeatherClient().getWeather(30872)).rejects.toThrow('Invalid weather response')
+    await expect(weather.getWeather(30872)).rejects.toThrow('Invalid weather response')
   })
 
   it('propagates the API error', async () => {
     const error = new axios.AxiosError('Request failed', 'ERR_BAD_RESPONSE')
-    vi.spyOn(axios, 'get').mockRejectedValue(error)
+    vi.spyOn(http, 'get').mockRejectedValue(error)
 
-    await expect(new WeatherClient().getWeather(30872)).rejects.toBe(error)
+    await expect(weather.getWeather(30872)).rejects.toBe(error)
   })
 })

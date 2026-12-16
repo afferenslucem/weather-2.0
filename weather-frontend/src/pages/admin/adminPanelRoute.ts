@@ -1,8 +1,6 @@
 import { isAxiosError } from 'axios'
 import { data, replace, type ActionFunctionArgs, type LoaderFunctionArgs } from 'react-router'
-import { getSessionStatus, SuggestionClient } from '../../api'
-
-const suggestions = new SuggestionClient()
+import { browserSuggestions as suggestions, getSessionStatus } from '../../api'
 
 type SuggestionError = {
   ok: false

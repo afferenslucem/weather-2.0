@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
-import { SearchClient, type City } from '../../api'
+import { browserSearch as searchClient, type City } from '../../api'
 import { Combobox } from './Combobox'
 
-const searchClient = new SearchClient()
 const searchDelay = 250
 const pageSize = 100
 

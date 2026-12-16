@@ -1,4 +1,14 @@
-# React + TypeScript + Vite
+# Weather Frontend
+
+Публичная страница `/:id` рендерится на сервере React Router. Сервер загружает прогноз из NestJS и включает данные TanStack Query в ответ. При переходах внутри приложения браузер переиспользует данные по ID города. Прогноз считается свежим одну минуту, а неактивная запись хранится пять минут.
+
+## Запуск
+
+- `npm run dev` запускает SSR с обновлением при изменениях. Бэкенд по умолчанию доступен на `http://127.0.0.1:43000`. Переменная `WEATHER_BACKEND_URL` принимает HTTP(S) origin, например `https://backend.example.com:8443`. Допустим завершающий `/`. Путь, параметры, фрагмент и учётные данные запрещены.
+- `npm run build` собирает клиент и сервер. Запусти сборку командой `npm start`. Порт можно задать через `PORT`.
+- `docker compose up --build frontend` из корня репозитория поднимает фронтенд и его зависимости. Страница будет доступна на `http://localhost:4173`.
+
+## Инструменты разработки
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 

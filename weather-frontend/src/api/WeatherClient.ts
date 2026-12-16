@@ -1,4 +1,4 @@
-import axios from 'axios'
+import type { AxiosInstance } from 'axios'
 import type { City } from './SearchClient'
 
 type WeatherSnapshot<Measurements> = {
@@ -38,8 +38,14 @@ function normalizePressure<T extends ApiWeather>(weather: T) {
 }
 
 export class WeatherClient {
-  async getWeather(cityId: number, signal?: AbortSignal): Promise<WeatherResponse> {
-    const { data } = await axios.get<WeatherResponse<ApiWeather>>(`/weather/${cityId}`, {
+  private readonly http: AxiosInstance
+
+  constructor(http: AxiosInstance) {
+    this.http = http
+  }
+
+  getWeather = async (cityId: number, signal?: AbortSignal): Promise<WeatherResponse> => {
+    const { data } = await this.http.get<WeatherResponse<ApiWeather>>(`/weather/${cityId}`, {
       signal,
       responseType: 'json',
       transitional: { silentJSONParsing: false },
