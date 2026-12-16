@@ -3,3 +3,4 @@ export { Digit, Humidity, LocalTime, Pressure, Temperature, Wind } from './displ
 export * from './inputs'
 export { StatusBar } from './status-bar/StatusBar'
 export { SuggestedCities } from './suggested-cities/SuggestedCities'
+export { SuggestedCitiesToggle } from './suggested-cities/SuggestedCitiesToggle'

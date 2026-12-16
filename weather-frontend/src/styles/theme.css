@@ -43,7 +43,9 @@
   --size-weather-card: 18rem;
   --size-weather-layout: 38rem;
   --size-weather-column: 28rem;
-  --size-suggested-cities: 12rem;
+  --size-suggested-cities: 18rem;
+  --size-status-control: calc(var(--space-32) + var(--space-12));
+  --size-theme-toggle-desktop: 4.5rem;
   --size-weather-icon-compact: 5rem;
   --size-country-input: 14ch;
   --size-city-input: 18rem;

@@ -8,7 +8,7 @@ export function ThemeToggle() {
   const isDark = useDarkScheme()
 
   return (
-    <Pixel size={6}>
+    <Pixel size={2}>
       <button
         type="button"
         className="theme-toggle"
