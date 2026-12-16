@@ -1,7 +1,9 @@
 import { resolve } from 'node:path';
 import {
   type DynamicModule,
+  type MiddlewareConsumer,
   Module,
+  type NestModule,
   StandardSchemaValidationPipe,
 } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -14,6 +16,7 @@ import { City } from './domain/city.entity.js';
 import { Coordinate } from './domain/coordinate.entity.js';
 import { Suggestion } from './domain/suggestion.entity.js';
 import { HealthCheckModule } from './health-check/index.ts';
+import { requestLogging } from './logging/index.ts';
 import { RedisModule } from './redis/index.ts';
 import { SuggestionModule } from './suggestion/index.ts';
 import { WeatherModule } from './weather/index.ts';
@@ -35,7 +38,11 @@ import { WeatherModule } from './weather/index.ts';
   ],
   providers: [{ provide: APP_PIPE, useClass: StandardSchemaValidationPipe }],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  public configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(requestLogging).forRoutes('{*path}');
+  }
+}
 
 function configuteDB(): DynamicModule {
   return TypeOrmModule.forRootAsync({

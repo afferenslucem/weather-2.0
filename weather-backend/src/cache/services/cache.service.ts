@@ -1,8 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { getRequestLogContext } from '../../logging/index.ts';
 import { CacheClient } from './cache.client.ts';
 
 @Injectable()
 export class CacheService {
+  private readonly logger = new Logger(CacheService.name);
   private readonly inFlight = new Map<string, Promise<unknown>>();
   private readonly writes = new Map<string, Promise<boolean>>();
   private readonly invalidations = new Map<string, Promise<boolean>>();
@@ -20,6 +22,12 @@ export class CacheService {
     const pending = this.inFlight.get(key);
 
     if (pending) {
+      this.logger.debug({
+        event: 'cache.join',
+        ...getRequestLogContext(),
+        key,
+      });
+
       return pending as Promise<TData>;
     }
 
@@ -36,8 +44,23 @@ export class CacheService {
     );
 
     this.invalidations.set(key, deletion);
+    this.logger.debug({
+      event: 'cache.invalidate',
+      ...getRequestLogContext(),
+      key,
+    });
 
-    if ((await deletion) && this.invalidations.get(key) === deletion) {
+    const deleted = await deletion;
+
+    if (deleted) {
+      this.logger.log({
+        event: 'cache.invalidated',
+        ...getRequestLogContext(),
+        key,
+      });
+    }
+
+    if (deleted && this.invalidations.get(key) === deletion) {
       this.invalidations.delete(key);
     }
   }
@@ -69,8 +92,12 @@ export class CacheService {
     const cached = await this.readCachedData<TData>(key, deletion);
 
     if (cached !== undefined) {
+      this.logger.log({ event: 'cache.hit', ...getRequestLogContext(), key });
+
       return cached;
     }
+
+    this.logger.debug({ event: 'cache.load', ...getRequestLogContext(), key });
 
     const data = await load();
     const canWrite = this.inFlight.get(key) === hold && data !== undefined;
@@ -89,8 +116,16 @@ export class CacheService {
     const canReadCache = await this.checkDeletion(deletion);
 
     if (!canReadCache) {
+      this.logger.debug({
+        event: 'cache.read_skipped',
+        ...getRequestLogContext(),
+        key,
+      });
+
       return undefined;
     }
+
+    this.logger.debug({ event: 'cache.read', ...getRequestLogContext(), key });
 
     return this.client.get<TData>(key);
   }
@@ -114,6 +149,15 @@ export class CacheService {
     const written = await write;
 
     this.writes.delete(key);
+
+    if (written) {
+      this.logger.debug({
+        event: 'cache.stored',
+        ...getRequestLogContext(),
+        key,
+        ttlSeconds: ttl,
+      });
+    }
 
     if (written && this.invalidations.get(key) === deletion) {
       this.invalidations.delete(key);

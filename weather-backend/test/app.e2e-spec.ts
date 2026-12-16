@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { getDataSourceToken } from '@nestjs/typeorm';
@@ -108,8 +108,17 @@ describe('Backend HTTP API', () => {
     await app.init();
   });
 
-  it('GET /health reports that the backend is available', () => {
-    return request(app.getHttpServer()).get('/health').expect(200).expect('ok');
+  it.each(['/health', '/health/?probe=1'])('GET %s reports availability without logging', async (path) => {
+    const debug = vi.spyOn(Logger.prototype, 'debug');
+    const info = vi.spyOn(Logger.prototype, 'log');
+
+    await request(app.getHttpServer())
+      .get(path)
+      .expect('X-Request-Id', /.+/)
+      .expect(200, 'ok');
+
+    expect(debug).not.toHaveBeenCalled();
+    expect(info).not.toHaveBeenCalled();
   });
 
   it('GET /auth/me returns no content for a valid session', async () => {
@@ -149,7 +158,9 @@ describe('Backend HTTP API', () => {
       data: url === 'weather' ? currentResponse : forecastResponse,
     }) as Awaited<ReturnType<AxiosAdapter>>);
 
-    await request(app.getHttpServer())
+    const debug = vi.spyOn(Logger.prototype, 'debug');
+    const info = vi.spyOn(Logger.prototype, 'log');
+    const cold = await request(app.getHttpServer())
       .get('/weather/1')
       .expect(200, {
         city: cityWithoutRelations,
@@ -176,7 +187,20 @@ describe('Backend HTTP API', () => {
         },
       });
 
-    await request(app.getHttpServer()).get('/weather/0001').expect(200);
+    const warm = await request(app.getHttpServer()).get('/weather/0001').expect(200);
+    const coldId = cold.get('x-request-id');
+    const warmId = warm.get('x-request-id');
+
+    expect(coldId).toBeTruthy();
+    expect(warmId).toBeTruthy();
+    expect(warmId).not.toBe(coldId);
+    expect(debug).toHaveBeenCalledWith(expect.objectContaining({ event: 'http.request', requestId: coldId, path: '/weather/1' }));
+    expect(debug).toHaveBeenCalledWith(expect.objectContaining({ event: 'cache.read', requestId: coldId, key: 'weather/1' }));
+    expect(debug).toHaveBeenCalledWith(expect.objectContaining({ event: 'weather.api.request', requestId: coldId, endpoint: 'weather' }));
+    expect(debug).toHaveBeenCalledWith(expect.objectContaining({ event: 'weather.api.request', requestId: coldId, endpoint: 'forecast' }));
+    expect(debug).toHaveBeenCalledWith(expect.objectContaining({ event: 'cache.stored', requestId: coldId, key: 'weather/1' }));
+    expect(info).toHaveBeenCalledWith(expect.objectContaining({ event: 'cache.hit', requestId: warmId, key: 'weather/1' }));
+    expect(info).toHaveBeenCalledWith(expect.objectContaining({ event: 'http.response', requestId: warmId, status: 200 }));
 
     expect(redis.set).toHaveBeenCalledExactlyOnceWith('weather/1', expect.any(String), {
       expiration: { type: 'EX', value: 900 },
@@ -213,9 +237,17 @@ describe('Backend HTTP API', () => {
   });
 
   it('returns a gateway error when OpenWeatherMap rejects the request', async () => {
+    const warn = vi.spyOn(Logger.prototype, 'warn');
+    const error = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+
     weatherAdapter.mockRejectedValue(new Error('Request failed with status code 429'));
 
-    await request(app.getHttpServer()).get('/weather/1').expect(502);
+    const result = await request(app.getHttpServer()).get('/weather/1').expect(502);
+    const requestId = result.get('x-request-id');
+
+    expect(requestId).toBeTruthy();
+    expect(warn).toHaveBeenCalledWith(expect.objectContaining({ event: 'weather.api.failed', requestId }));
+    expect(error).toHaveBeenCalledWith(expect.objectContaining({ event: 'http.response', requestId, status: 502 }));
   });
 
   it('does not expose the coordinate check endpoint', async () => {

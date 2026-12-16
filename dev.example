@@ -13,3 +13,6 @@ OPEN_WEATHER_MAP_API_KEY=
 REDIS_HOST=127.0.0.1
 REDIS_PORT=6379
 REDIS_PASSWORD=
+
+# debug shows each request and cache step. Levels: debug, info, warn, error.
+LOG_LEVEL=info

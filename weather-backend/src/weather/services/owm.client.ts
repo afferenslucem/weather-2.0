@@ -1,7 +1,8 @@
-import { BadGatewayException } from '@nestjs/common';
+import { BadGatewayException, Logger } from '@nestjs/common';
 import axios, { type AxiosInstance } from 'axios';
 import { z } from 'zod';
 import type { CoordinateDTO } from '../../city/index.ts';
+import { getRequestLogContext } from '../../logging/index.ts';
 
 const currentResponseSchema = z.looseObject({ dt: z.number() });
 const forecastResponseSchema = z.looseObject({
@@ -9,6 +10,7 @@ const forecastResponseSchema = z.looseObject({
 });
 
 export class OWMClient {
+  private readonly logger = new Logger(OWMClient.name);
   private readonly http: AxiosInstance;
 
   constructor(
@@ -44,6 +46,12 @@ export class OWMClient {
     const result = schema.safeParse(data);
 
     if (!result.success) {
+      this.logger.warn({
+        event: 'weather.api.invalid_response',
+        ...getRequestLogContext(),
+        endpoint,
+      });
+
       throw new BadGatewayException('Invalid OpenWeatherMap response');
     }
 
@@ -55,8 +63,13 @@ export class OWMClient {
     latitude: number,
     longitude: number,
   ): Promise<unknown> {
+    const context = { ...getRequestLogContext(), endpoint };
+    const started = performance.now();
+
+    this.logger.debug({ event: 'weather.api.request', ...context });
+
     try {
-      const { data } = await this.http.get<unknown>(endpoint, {
+      const { data, status } = await this.http.get<unknown>(endpoint, {
         params: {
           lat: latitude,
           lon: longitude,
@@ -66,8 +79,22 @@ export class OWMClient {
         },
       });
 
+      this.logger.log({
+        event: 'weather.api.response',
+        ...context,
+        status,
+        durationMs: Math.round(performance.now() - started),
+      });
+
       return data;
-    } catch {
+    } catch (error) {
+      this.logger.warn({
+        event: 'weather.api.failed',
+        ...context,
+        status: axios.isAxiosError(error) ? error.response?.status : undefined,
+        durationMs: Math.round(performance.now() - started),
+      });
+
       throw new BadGatewayException('OpenWeatherMap request failed');
     }
   }
