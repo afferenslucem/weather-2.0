@@ -11,7 +11,9 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard, Public } from '../auth/index.ts';
+import { CacheResponse } from '../cache/index.ts';
 import {
+  SUGGESTION_LIST_CACHE_KEY,
   suggestionCreateSchema,
   suggestionIdParamSchema,
   suggestionSwapSchema,
@@ -31,6 +33,7 @@ export class SuggestionController {
 
   @Get()
   @Public()
+  @CacheResponse({ key: SUGGESTION_LIST_CACHE_KEY, ttl: 5 * 60 })
   public list(): Promise<SuggestionWithCityDTO[]> {
     return this.suggestions.list();
   }

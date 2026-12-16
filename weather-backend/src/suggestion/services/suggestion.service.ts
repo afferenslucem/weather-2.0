@@ -6,11 +6,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { QueryFailedError } from 'typeorm';
-import type {
-  SuggestionCreateDTO,
-  SuggestionDTO,
-  SuggestionSwapDTO,
-  SuggestionWithCityDTO,
+import { CacheService } from '../../cache/index.ts';
+import {
+  SUGGESTION_LIST_CACHE_KEY,
+  type SuggestionCreateDTO,
+  type SuggestionDTO,
+  type SuggestionSwapDTO,
+  type SuggestionWithCityDTO,
 } from '../domain/index.ts';
 import { SuggestionRepository } from './suggestion.repository.js';
 
@@ -19,6 +21,7 @@ export class SuggestionService {
   constructor(
     @Inject(SuggestionRepository)
     private readonly repository: SuggestionRepository,
+    @Inject(CacheService) private readonly cache: CacheService,
   ) {}
 
   public list(): Promise<SuggestionWithCityDTO[]> {
@@ -26,11 +29,13 @@ export class SuggestionService {
   }
 
   public async create(suggestion: SuggestionCreateDTO): Promise<SuggestionDTO> {
-    try {
-      return await this.repository.create(suggestion);
-    } catch (error) {
-      this.throwWriteError(error, suggestion);
-    }
+    const created = await this.repository
+      .create(suggestion)
+      .catch((error: unknown) => this.throwWriteError(error, suggestion));
+
+    await this.cache.invalidate(SUGGESTION_LIST_CACHE_KEY);
+
+    return created;
   }
 
   public async update(
@@ -44,6 +49,8 @@ export class SuggestionService {
     if (!updated) {
       throw new NotFoundException(`Suggestion ${id} not found`);
     }
+
+    await this.cache.invalidate(SUGGESTION_LIST_CACHE_KEY);
   }
 
   public async swap(indices: SuggestionSwapDTO): Promise<void> {
@@ -61,12 +68,16 @@ export class SuggestionService {
     if (result === 'outOfRange') {
       throw new BadRequestException('Suggestion index is out of range');
     }
+
+    await this.cache.invalidate(SUGGESTION_LIST_CACHE_KEY);
   }
 
   public async delete(id: number): Promise<void> {
     if (!(await this.repository.delete(id))) {
       throw new NotFoundException(`Suggestion ${id} not found`);
     }
+
+    await this.cache.invalidate(SUGGESTION_LIST_CACHE_KEY);
   }
 
   private throwWriteError(

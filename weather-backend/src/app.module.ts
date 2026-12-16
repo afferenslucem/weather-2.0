@@ -14,6 +14,7 @@ import { City } from './domain/city.entity.js';
 import { Coordinate } from './domain/coordinate.entity.js';
 import { Suggestion } from './domain/suggestion.entity.js';
 import { HealthCheckModule } from './health-check/index.ts';
+import { RedisModule } from './redis/index.ts';
 import { SuggestionModule } from './suggestion/index.ts';
 import { WeatherModule } from './weather/index.ts';
 
@@ -25,6 +26,7 @@ import { WeatherModule } from './weather/index.ts';
       validate: validateEnvironment,
     }),
     configuteDB(),
+    RedisModule,
     AuthModule,
     CityModule,
     SuggestionModule,

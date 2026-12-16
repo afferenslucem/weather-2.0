@@ -8,6 +8,9 @@ services:
       WEATHER_DB_NAME: ${WEATHER_DB_NAME:-weather}
       WEATHER_DB_USER: ${WEATHER_DB_USER:-weather-owner}
       WEATHER_DB_PASSWORD: ${WEATHER_DB_PASSWORD:?Set WEATHER_DB_PASSWORD in .env}
+      REDIS_HOST: redis
+      REDIS_PORT: '6379'
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
       OPEN_WEATHER_MAP_API_KEY: ${OPEN_WEATHER_MAP_API_KEY:-}
       AUTH_USERNAME: ${AUTH_USERNAME:-}
       AUTH_PASSWORD: ${AUTH_PASSWORD:-}
@@ -16,6 +19,8 @@ services:
       - '127.0.0.1:43000:3000'
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     healthcheck:
       test: ['CMD', 'node', '-e', 'fetch("http://127.0.0.1:3000/health").then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))']
@@ -54,5 +59,21 @@ services:
       timeout: 3s
       retries: 10
 
+  redis:
+    image: redis:8-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+    command: ['/bin/sh', '-ec', 'exec docker-entrypoint.sh redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"']
+    ports:
+      - '127.0.0.1:${REDIS_PORT:-6379}:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli --raw ping | grep -qx PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
+  redis-data:
   postgres-data:
