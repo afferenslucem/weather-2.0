@@ -6,6 +6,8 @@ import {
   ForecastCardSkeleton,
   StatusBar,
   SuggestedCities,
+  SuggestedCitiesToggle,
+  ThemeToggle,
   WeatherCard,
   WeatherCardSkeleton,
 } from '../components'
@@ -120,14 +122,16 @@ function WeatherPageLayout({ city, children }: { city?: City; children: ReactNod
         }
       }}
     >
-      <StatusBar
-        key={key}
-        city={city}
-        suggestionsId={panelId}
-        suggestionsOpen={suggestionsOpen}
-        suggestionsTriggerRef={triggerRef}
-        onToggleSuggestions={() => setSuggestionsOpen(open => !open)}
-      />
+      <StatusBar key={key} city={city}>
+        <SuggestedCitiesToggle
+          ref={triggerRef}
+          panelId={panelId}
+          open={suggestionsOpen}
+          onToggle={() => setSuggestionsOpen(open => !open)}
+        />
+
+        <ThemeToggle />
+      </StatusBar>
 
       <div className="app-layout__weather">
         <Page>{children}</Page>

@@ -96,40 +96,6 @@
     display: flex;
     align-items: center;
     gap: var(--space-8);
-
-    .app-layout__cities-toggle {
-      display: grid;
-      place-items: center;
-      width: var(--size-status-control);
-      aspect-ratio: 1;
-      padding: 0;
-      border: var(--radius-sm) solid var(--color-border);
-      border-radius: var(--radius-lg);
-      background: var(--color-surface);
-      color: var(--color-secondary);
-      cursor: pointer;
-
-      &.app-layout__cities-toggle--open {
-        background: var(--color-secondary);
-        color: var(--color-on-secondary);
-      }
-
-      @media (hover: hover) and (pointer: fine) {
-        &[aria-expanded="false"]:hover {
-          color: var(--color-primary);
-        }
-      }
-
-      &:focus-visible {
-        outline: var(--radius-sm) solid currentColor;
-        outline-offset: calc(-1 * var(--radius-md));
-      }
-
-      & > svg {
-        width: var(--space-24);
-        height: var(--space-24);
-      }
-    }
   }
 }
 
