@@ -1,0 +1,23 @@
+x-runtime: &runtime
+  restart: unless-stopped
+  logging:
+    driver: local
+    options:
+      max-size: '20m'
+      max-file: '5'
+
+services:
+  frontend:
+    <<: *runtime
+    build: !reset null
+    image: ghcr.io/afferenslucem/weather-2.0/weather-frontend:${WEATHER_IMAGE_TAG:-latest}
+    pull_policy: always
+  backend:
+    <<: *runtime
+    build: !reset null
+    image: ghcr.io/afferenslucem/weather-2.0/weather-backend:${WEATHER_IMAGE_TAG:-latest}
+    pull_policy: always
+  postgres:
+    <<: *runtime
+  redis:
+    <<: *runtime

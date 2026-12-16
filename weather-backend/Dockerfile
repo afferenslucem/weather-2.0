@@ -15,7 +15,8 @@ WORKDIR /app
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+COPY start.sh ./start.sh
 
 USER node
 EXPOSE 3000
-CMD ["/bin/sh", "-ec", "node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js && exec node dist/main.js"]
+CMD ["/bin/bash", "./start.sh"]
