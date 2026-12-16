@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { coordinateSchema } from '../../coordinates/index.ts';
+import type { City } from '../../domain/city.entity.js';
+import type { Coordinate } from '../../domain/coordinate.entity.js';
 
 const countryCode = z.string().regex(/^[A-Z]{2}$/);
 
@@ -35,17 +36,10 @@ export const withRelationsSchema = z
   .transform((value) => value === 'true')
   .default(false);
 
-export const cityCreateSchema = z.object({
-  id: cityId.optional(),
-  name,
-  countryCode,
-  coordinates: coordinateSchema,
-});
+export type CoordinateDTO = Pick<Coordinate, 'latitude' | 'longitude'>;
 
-export type CityCreateDTO = z.infer<typeof cityCreateSchema>;
-
-export type CityDTO = Omit<CityCreateDTO, 'coordinates'> & {
-  coordinates?: CityCreateDTO['coordinates'];
+export type CityDTO = Pick<City, 'id' | 'name' | 'countryCode'> & {
+  coordinates?: CoordinateDTO;
 };
 
 export type CitySearchDTO = z.infer<typeof citySearchSchema>;

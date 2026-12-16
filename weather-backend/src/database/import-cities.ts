@@ -101,6 +101,7 @@ async function importCities(
         const inserted: unknown[] = await manager.query(insertCitiesSql, [
           JSON.stringify(batch),
         ]);
+
         importedCount += inserted.length;
       }
 
