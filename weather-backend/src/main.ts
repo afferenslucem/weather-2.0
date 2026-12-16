@@ -6,6 +6,8 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
   const config = app.get(ConfigService);
 
+  app.enableShutdownHooks();
+
   await app.listen(config.get<string>('PORT') ?? 3000);
 }
 await bootstrap();
