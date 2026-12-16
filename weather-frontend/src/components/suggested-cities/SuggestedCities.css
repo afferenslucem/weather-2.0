@@ -1,65 +1,152 @@
 .suggested-cities {
-  @media (width > 40rem) {
-    display: grid;
-    align-items: safe center;
-    width: var(--size-suggested-cities);
-    max-width: 100%;
-    min-height: 0;
-    /* A long list must not increase the height of the weather row. */
-    contain: size;
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, var(--size-suggested-cities));
+  border-inline-start: var(--radius-sm) solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  visibility: hidden;
+  translate: 100% 0;
+  transition: translate 240ms ease, visibility 0s linear 240ms;
+
+  &[data-open="true"] {
+    visibility: visible;
+    translate: 0 0;
+    transition-delay: 0s;
   }
 
-  .suggested-cities__list {
-    display: grid;
+  @media (max-width: 40rem) {
+    inset: 0;
+    width: auto;
+    border-inline-start: 0;
+    translate: 0 100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  .suggested-cities__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
     gap: var(--space-8);
-    margin: 0;
-    padding: var(--space-8) 0 var(--space-8) var(--space-8);
-    list-style: none;
+    padding: var(--space-12) var(--space-16);
+    border-bottom: var(--radius-sm) solid var(--color-border);
 
-    @media (max-width: 40rem) {
-      display: flex;
-      padding-inline: var(--space-12);
-      overflow-x: auto;
+    & > h2 {
+      margin: 0;
+      font: 700 var(--text-lg)/1.1 var(--font-display);
+    }
 
-      & > .suggested-cities__item {
-        flex: none;
+    .suggested-cities__close {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: calc(var(--space-32) + var(--space-12));
+      aspect-ratio: 1;
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-lg);
+      background: transparent;
+      color: var(--color-text-muted);
+      cursor: pointer;
+
+      &:hover {
+        background: var(--color-background);
+        color: var(--color-text);
+      }
+
+      &:focus-visible {
+        outline: var(--radius-sm) solid currentColor;
+        outline-offset: calc(-1 * var(--radius-md));
+      }
+
+      & > svg {
+        width: var(--space-16);
+        height: var(--space-16);
       }
     }
   }
 
-  .suggested-cities__item {
-    border: var(--radius-md) solid var(--color-border);
-    border-radius: var(--radius-lg);
-  }
+  .suggested-cities__content {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    padding: var(--space-8);
 
-  .suggested-cities__link {
-    display: grid;
-    align-items: center;
-    min-height: calc(var(--space-32) + var(--space-12));
-    padding: var(--space-8) var(--space-12);
-    background: var(--color-surface);
-    color: var(--color-text);
-    font: var(--text-base) var(--font-body);
-    text-decoration: none;
-    white-space: nowrap;
-
-    @media (width > 40rem) {
-      white-space: normal;
-      overflow-wrap: anywhere;
+    .suggested-cities__message {
+      margin: 0;
+      padding: var(--space-8);
+      color: var(--color-text-muted);
     }
 
-    &:hover,
-    &:active,
-    &[aria-current="page"] {
-      background: var(--color-secondary);
-      color: var(--color-on-secondary);
+    .suggested-cities__list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+
+      & > li + li {
+        border-top: var(--radius-sm) solid var(--color-background);
+      }
     }
 
-    &:focus-visible {
-      outline: var(--radius-sm) solid currentColor;
-      outline-offset: calc(-1 * var(--radius-md));
+    .suggested-cities__link {
+      display: flex;
+      align-items: center;
+      gap: var(--space-12);
+      min-height: calc(var(--space-32) + var(--space-24));
+      padding: var(--space-8);
+      color: var(--color-text);
+      text-decoration: none;
+
+      &:hover,
+      &[aria-current="page"] {
+        background: var(--color-background);
+      }
+
+      &:focus-visible {
+        outline: var(--radius-sm) solid var(--color-secondary);
+        outline-offset: calc(-1 * var(--radius-md));
+      }
+
+      .suggested-cities__pin {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: var(--space-32);
+        aspect-ratio: 1;
+        border-radius: var(--radius-lg);
+        background: var(--color-status-bar);
+        color: var(--color-secondary);
+
+        & > svg {
+          width: var(--space-16);
+          height: var(--space-16);
+        }
+      }
+
+      .suggested-cities__name {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+
+        & > span {
+          display: block;
+          color: var(--color-text-muted);
+          font-size: var(--text-sm);
+        }
+      }
+
+      .suggested-cities__arrow {
+        flex: none;
+        width: var(--space-16);
+        height: var(--space-16);
+        color: var(--color-text-muted);
+      }
     }
   }
 }

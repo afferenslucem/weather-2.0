@@ -1,22 +1,25 @@
 .theme-toggle {
   position: relative;
   align-self: center;
-  width: 4.5rem;
-  height: 2.5rem;
+  width: var(--size-status-control);
+  height: var(--size-status-control);
   padding: 0;
   overflow: hidden;
   cursor: pointer;
-  border: var(--radius-md) solid var(--color-border);
-  border-radius: var(--radius-theme-toggle);
-  background: transparent;
+  border: var(--radius-sm) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-theme-toggle);
 
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background-color: var(--color-theme-toggle);
-    transition: background-color 600ms ease;
-    pointer-events: none;
+  @media (width > 40rem) {
+    width: var(--size-theme-toggle-desktop);
+
+    & > .theme-toggle__sun {
+      right: auto;
+    }
+
+    & > .theme-toggle__moon {
+      left: auto;
+    }
   }
 
   &:focus-visible {
@@ -31,7 +34,8 @@
 
   img {
     position: absolute;
-    top: calc(50% - 1.125rem);
+    inset: 0;
+    margin: auto;
     width: 2.25rem;
     height: 2.25rem;
     transform-origin: 50% calc(50% + 2.5rem);
@@ -40,12 +44,10 @@
   }
 
   .theme-toggle__sun {
-    left: 0;
     transition-delay: 280ms;
   }
 
   .theme-toggle__moon {
-    right: 0;
     transform: rotate(90deg);
   }
 
@@ -62,7 +64,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    &::before,
     img {
       transition: none;
     }

@@ -1,5 +1,6 @@
 .weather-card-frame {
   width: min(100%, var(--size-weather-card));
+  filter: drop-shadow(var(--shadow-card));
 }
 
 .weather-card {
@@ -10,7 +11,6 @@
   background: var(--color-surface);
   border: var(--radius-md) solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
 
   @media (max-width: 40rem) {
     --size-weather-icon: var(--size-weather-icon-compact);

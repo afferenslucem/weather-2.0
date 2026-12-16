@@ -1,5 +1,5 @@
-import { Suspense, type ReactNode } from 'react'
-import { Await, useLoaderData, useLocation, useNavigation, useRouteLoaderData, type LoaderFunctionArgs } from 'react-router'
+import { useId, useRef, useState, type ReactNode } from 'react'
+import { useLoaderData, useLocation, useNavigation, useRouteLoaderData, type LoaderFunctionArgs } from 'react-router'
 import { SuggestionClient, WeatherClient, type City } from '../api'
 import {
   ForecastCard,
@@ -101,20 +101,44 @@ export function WeatherPageError() {
 function WeatherPageLayout({ city, children }: { city?: City; children: ReactNode }) {
   const { key } = useLocation()
   const suggestions = useRouteLoaderData<typeof weatherSuggestionsLoader>(weatherSuggestionsRouteId)
+  const panelId = useId()
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false)
+
+  function closeSuggestions() {
+    setSuggestionsOpen(false)
+    triggerRef.current?.focus()
+  }
 
   return (
-    <div className="app-layout">
-      <StatusBar key={key} city={city} />
+    <div
+      className="app-layout"
+      onKeyDown={event => {
+        if (suggestionsOpen && event.key === 'Escape' && !event.defaultPrevented) {
+          event.preventDefault()
+          closeSuggestions()
+        }
+      }}
+    >
+      <StatusBar
+        key={key}
+        city={city}
+        suggestionsId={panelId}
+        suggestionsOpen={suggestionsOpen}
+        suggestionsTriggerRef={triggerRef}
+        onToggleSuggestions={() => setSuggestionsOpen(open => !open)}
+      />
 
-      <Page>{children}</Page>
+      <div className="app-layout__weather">
+        <Page>{children}</Page>
 
-      {suggestions && (
-        <Suspense fallback={null}>
-          <Await resolve={suggestions.cities}>
-            {(cities: City[]) => <SuggestedCities cities={cities} />}
-          </Await>
-        </Suspense>
-      )}
+        <SuggestedCities
+          id={panelId}
+          cities={suggestions?.cities}
+          open={suggestionsOpen}
+          onClose={closeSuggestions}
+        />
+      </div>
     </div>
   )
 }
