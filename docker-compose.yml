@@ -35,6 +35,13 @@ services:
       APPLICATION_SALT: ${APPLICATION_SALT:-}
     ports:
       - '127.0.0.1:43000:3000'
+    volumes:
+      - type: bind
+        source: ./city.list.json
+        target: /city.list.json
+        read_only: true
+        bind:
+          create_host_path: false
     depends_on:
       postgres:
         condition: service_healthy

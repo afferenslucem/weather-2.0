@@ -1,1 +1,2 @@
 /docker/postgres/init.sh text eol=lf
+/weather-backend/start.sh text eol=lf

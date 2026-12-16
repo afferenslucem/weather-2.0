@@ -1,0 +1,17 @@
+x-runtime: &runtime
+  restart: unless-stopped
+  logging:
+    driver: local
+    options:
+      max-size: '20m'
+      max-file: '5'
+
+services:
+  frontend:
+    <<: *runtime
+  backend:
+    <<: *runtime
+  postgres:
+    <<: *runtime
+  redis:
+    <<: *runtime
