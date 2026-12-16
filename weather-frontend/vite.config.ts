@@ -1,20 +1,17 @@
+import { reactRouter } from '@react-router/dev/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 
-// https://vite.dev/config/
-export default defineConfig(({ mode }) => {
-  const { WEATHER_BACKEND_URL } = loadEnv(mode, process.cwd(), 'WEATHER_BACKEND_')
-  const backendUrl = WEATHER_BACKEND_URL || 'http://127.0.0.1:43000'
+export default defineConfig(({ command, mode }) => {
+  if (mode === 'test') return { plugins: [react()] }
+
+  if (command === 'serve') {
+    const { WEATHER_BACKEND_URL } = loadEnv(mode, process.cwd(), 'WEATHER_BACKEND_')
+    if (WEATHER_BACKEND_URL !== undefined) process.env.WEATHER_BACKEND_URL ??= WEATHER_BACKEND_URL
+  }
 
   return {
-    plugins: [react()],
-    server: {
-      proxy: {
-        '/auth': backendUrl,
-        '/cities': backendUrl,
-        '/suggestions': backendUrl,
-        '/weather': backendUrl,
-      },
-    },
+    plugins: [reactRouter()],
+    optimizeDeps: { include: ['@react-pixel-ui/react', '@tanstack/react-query', 'axios', 'react-hook-form'] },
   }
 })
