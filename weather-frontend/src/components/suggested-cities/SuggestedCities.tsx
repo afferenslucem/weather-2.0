@@ -9,11 +9,12 @@ type SuggestedCitiesProps = {
   cities?: Promise<readonly City[]>
   open: boolean
   onClose: () => void
+  onCitySelect: (cityId: number) => void
 }
 
 const countryNames = new Intl.DisplayNames('ru', { type: 'region' })
 
-export function SuggestedCities({ id, cities, open, onClose }: SuggestedCitiesProps) {
+export function SuggestedCities({ id, cities, open, onClose, onCitySelect }: SuggestedCitiesProps) {
   const closeRef = useRef<HTMLButtonElement>(null)
   const titleId = `${id}-title`
   const loading = <p className="suggested-cities__message" role="status">Загрузка городов…</p>
@@ -22,9 +23,11 @@ export function SuggestedCities({ id, cities, open, onClose }: SuggestedCitiesPr
     if (open) closeRef.current?.focus({ preventScroll: true })
   }, [open])
 
-  function handleCityClick(event: MouseEvent<HTMLAnchorElement>) {
+  function handleCityClick(event: MouseEvent<HTMLAnchorElement>, cityId: number) {
     if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault()
       onClose()
+      onCitySelect(cityId)
     }
   }
 
@@ -56,7 +59,12 @@ export function SuggestedCities({ id, cities, open, onClose }: SuggestedCitiesPr
                 <ul className="suggested-cities__list">
                   {items.map(({ id: cityId, name, countryCode }) => (
                     <li key={cityId}>
-                      <NavLink className="suggested-cities__link" to={`/${cityId}`} end onClick={handleCityClick}>
+                      <NavLink
+                        className="suggested-cities__link"
+                        to={`/${cityId}`}
+                        end
+                        onClick={event => handleCityClick(event, cityId)}
+                      >
                         <Pixel size={2}>
                           <span className="suggested-cities__pin" aria-hidden="true">
                             <svg viewBox="0 0 16 16" shapeRendering="crispEdges">

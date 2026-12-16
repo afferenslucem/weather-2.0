@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { useId, useRef, useState, type ReactNode } from 'react'
-import { useLocation, useNavigation, useRouteLoaderData } from 'react-router'
+import { useLocation, useNavigation, useRouteLoaderData, useSubmit } from 'react-router'
 import { browserWeather, weatherQueryOptions, type City } from '../api'
 import {
   ForecastCard,
@@ -81,6 +81,7 @@ export function WeatherPageError() {
 
 function WeatherPageLayout({ city, children }: { city?: City; children: ReactNode }) {
   const { key } = useLocation()
+  const submit = useSubmit()
   const suggestions = useRouteLoaderData<{ cities: Promise<City[]> }>(weatherSuggestionsRouteId)
   const panelId = useId()
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -89,6 +90,10 @@ function WeatherPageLayout({ city, children }: { city?: City; children: ReactNod
   function closeSuggestions() {
     setSuggestionsOpen(false)
     triggerRef.current?.focus()
+  }
+
+  function selectCity(cityId: number) {
+    void submit({ cityId: String(cityId) }, { action: '/?index', method: 'post' })
   }
 
   return (
@@ -101,7 +106,7 @@ function WeatherPageLayout({ city, children }: { city?: City; children: ReactNod
         }
       }}
     >
-      <StatusBar key={key} city={city}>
+      <StatusBar key={key} city={city} onCitySelect={selectCity}>
         <SuggestedCitiesToggle
           ref={triggerRef}
           panelId={panelId}
@@ -120,6 +125,7 @@ function WeatherPageLayout({ city, children }: { city?: City; children: ReactNod
           cities={suggestions?.cities}
           open={suggestionsOpen}
           onClose={closeSuggestions}
+          onCitySelect={selectCity}
         />
       </div>
     </div>

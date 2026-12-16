@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider, useLoaderData } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 import { browserWeather, createQueryClient, SearchClient, weatherQueryOptions, type City, type WeatherResponse } from '../../api'
 import { WeatherPage, WeatherPageLoading } from '../../pages'
+import { action as selectCity, loader as homeLoader } from '../../routes/home'
 import { CityCombobox } from './CityCombobox'
 import { CountryCombobox } from './CountryCombobox'
 
@@ -43,14 +44,20 @@ function createWeatherRouter(path: string, getCity: (id?: string) => City) {
   }
 
   return createMemoryRouter([{
-    path: '/:id',
-    Component: TestWeatherRoute,
-    HydrateFallback: WeatherPageLoading,
-    loader: ({ params }) => {
-      const city = getCity(params.id)
-      queryClient.setQueryData(weatherQueryOptions(city.id, browserWeather.getWeather).queryKey, weatherFor(city))
-      return city.id
-    },
+    path: '/',
+    children: [
+      { index: true, action: selectCity, loader: homeLoader },
+      {
+        path: ':id',
+        Component: TestWeatherRoute,
+        HydrateFallback: WeatherPageLoading,
+        loader: ({ params }) => {
+          const city = getCity(params.id)
+          queryClient.setQueryData(weatherQueryOptions(city.id, browserWeather.getWeather).queryKey, weatherFor(city))
+          return city.id
+        },
+      },
+    ],
   }], { initialEntries: [path] })
 }
 

@@ -1,15 +1,14 @@
 import { useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router'
 import type { City } from '../../api'
 import { CityCombobox, CountryCombobox, countries, type Country } from '../inputs'
 
 type StatusBarProps = {
   city?: City
+  onCitySelect: (cityId: number) => void
   children: ReactNode
 }
 
-export function StatusBar({ city, children }: StatusBarProps) {
-  const navigate = useNavigate()
+export function StatusBar({ city, onCitySelect, children }: StatusBarProps) {
   const [selectedCountry, setSelectedCountry] = useState<Country>()
   const country = selectedCountry
     ?? countries.find(item => item.countryCode === city?.countryCode)
@@ -24,7 +23,7 @@ export function StatusBar({ city, children }: StatusBarProps) {
           key={country.countryCode}
           countryCode={country.countryCode}
           value={city?.countryCode === country.countryCode ? city : undefined}
-          onSelect={item => navigate(`/${item.id}`)}
+          onSelect={item => onCitySelect(item.id)}
         />
       </div>
 
