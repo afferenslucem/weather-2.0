@@ -14,11 +14,14 @@ export class RedisService implements OnModuleDestroy {
   constructor(config: ConfigService<Config, true>) {
     this.client = createClient({
       socket: {
+        connectTimeout: 1000,
+        reconnectStrategy: false,
         host: config.get('REDIS_HOST', { infer: true }),
         port: config.get('REDIS_PORT', { infer: true }),
       },
       password: config.get('REDIS_PASSWORD', { infer: true }),
       disableOfflineQueue: true,
+      commandOptions: { timeout: 1000 },
     });
 
     this.client.on('error', (error: Error) => this.logger.warn(error.message));

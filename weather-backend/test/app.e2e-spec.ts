@@ -10,10 +10,21 @@ import { QueryFailedError } from 'typeorm';
 import { AppModule } from './../src/app.module.js';
 import { CityRepository } from '../src/city/index.ts';
 import { Suggestion } from '../src/domain/suggestion.entity.js';
+import { RedisService } from '../src/redis/index.ts';
 
 describe('Backend HTTP API', () => {
   let app: INestApplication<App>;
   const weatherAdapter = vi.fn<AxiosAdapter>();
+  const cachedData = new Map<string, string>();
+  const redis = {
+    get: vi.fn((key: string) => Promise.resolve(cachedData.get(key) ?? null)),
+    set: vi.fn((key: string, value: string) => {
+      cachedData.set(key, value);
+
+      return Promise.resolve('OK');
+    }),
+    del: vi.fn((key: string) => Promise.resolve(Number(cachedData.delete(key)))),
+  };
   const authConfig = {
     AUTH_USERNAME: 'weather-test',
     AUTH_PASSWORD: 'test-password',
@@ -66,6 +77,7 @@ describe('Backend HTTP API', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
+    cachedData.clear();
     weatherAdapter
       .mockReset()
       .mockRejectedValue(new Error('Unexpected weather request'));
@@ -85,6 +97,8 @@ describe('Backend HTTP API', () => {
         manager: suggestionManager,
         transaction: suggestionTransaction,
       })
+      .overrideProvider(RedisService)
+      .useValue({ getClient: () => Promise.resolve(redis) })
       .overrideProvider(CityRepository)
       .useValue(cityRepository)
       .compile();
@@ -162,6 +176,11 @@ describe('Backend HTTP API', () => {
         },
       });
 
+    await request(app.getHttpServer()).get('/weather/0001').expect(200);
+
+    expect(redis.set).toHaveBeenCalledExactlyOnceWith('weather/1', expect.any(String), {
+      expiration: { type: 'EX', value: 900 },
+    });
     expect(cityRepository.findById).toHaveBeenCalledExactlyOnceWith(1, true);
     expect(weatherAdapter).toHaveBeenCalledTimes(2);
 
@@ -315,6 +334,30 @@ describe('Backend HTTP API', () => {
     expect(suggestionManager.find).toHaveBeenCalledExactlyOnceWith(Suggestion, {
       relations: { city: true },
     });
+  });
+
+  it('caches suggestions and refreshes the list after an update', async () => {
+    await request(app.getHttpServer()).get('/suggestions').expect(200, [suggestionWithCity]);
+    await request(app.getHttpServer()).get('/suggestions').expect(200, [suggestionWithCity]);
+
+    expect(suggestionManager.find).toHaveBeenCalledOnce();
+    expect(redis.set).toHaveBeenCalledExactlyOnceWith('suggestions', expect.any(String), {
+      expiration: { type: 'EX', value: 300 },
+    });
+
+    const updated = { ...suggestionWithCity, order: 3 };
+
+    await request(app.getHttpServer())
+      .put('/suggestions/2')
+      .set('Cookie', authCookie)
+      .send({ ...suggestion, order: updated.order })
+      .expect(204);
+
+    expect(redis.del).toHaveBeenCalledExactlyOnceWith('suggestions');
+    suggestionManager.find.mockResolvedValueOnce([updated]);
+
+    await request(app.getHttpServer()).get('/suggestions').expect(200, [updated]);
+    expect(suggestionManager.find).toHaveBeenCalledTimes(2);
   });
 
   it('requires authentication to create, update, swap or delete a suggestion', async () => {

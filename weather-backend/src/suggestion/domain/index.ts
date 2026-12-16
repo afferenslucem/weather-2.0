@@ -1,3 +1,4 @@
+export { SUGGESTION_LIST_CACHE_KEY } from './suggestion-cache.ts';
 export {
   suggestionCreateSchema,
   suggestionIdParamSchema,

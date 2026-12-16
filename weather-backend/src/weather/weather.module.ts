@@ -1,12 +1,13 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { CacheModule } from '../cache/index.ts';
 import { CityModule } from '../city/index.ts';
 import type { Config } from '../config/environment.ts';
 import { OWMClient, WeatherService } from './services/index.ts';
 import { WeatherController } from './weather.controller.ts';
 
 @Module({
-  imports: [CityModule],
+  imports: [CacheModule, CityModule],
   controllers: [WeatherController],
   providers: [
     WeatherService,
