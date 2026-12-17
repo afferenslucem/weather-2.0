@@ -17,7 +17,7 @@ export class SearchClient {
   }
 
   async searchCities(request: CitySearchRequest, signal?: AbortSignal): Promise<City[]> {
-    const { data } = await this.http.query<City[]>('/cities/search', request, { signal })
+    const { data } = await this.http.post<City[]>('/cities/search', request, { signal })
 
     return data
   }

@@ -262,15 +262,12 @@ describe('Backend HTTP API', () => {
     ['?withRelations=false', false, cityWithoutRelations],
     ['?withRelations=true', true, savedCity],
   ] as const)(
-    'searches with QUERY /cities/search%s',
+    'searches with POST /cities/search%s',
     async (query, withRelations, result) => {
       const filters = { name: 'katerin', countryCode: 'RU' };
 
-      await new request.Test(
-        app.getHttpServer(),
-        'QUERY',
-        '/cities/search' + query,
-      )
+      await request(app.getHttpServer())
+        .post('/cities/search' + query)
         .send(filters)
         .expect(200, [result]);
 
@@ -282,11 +279,8 @@ describe('Backend HTTP API', () => {
   );
 
   it('rejects an invalid withRelations value', async () => {
-    await new request.Test(
-      app.getHttpServer(),
-      'QUERY',
-      '/cities/search?withRelations=1',
-    )
+    await request(app.getHttpServer())
+      .post('/cities/search?withRelations=1')
       .send({ name: 'katerin', countryCode: 'RU' })
       .expect(400);
 
@@ -299,7 +293,8 @@ describe('Backend HTTP API', () => {
     { page: 2 },
     { pageSize: 150 },
   ])('searches with one parameter', async (filters) => {
-    await new request.Test(app.getHttpServer(), 'QUERY', '/cities/search')
+    await request(app.getHttpServer())
+      .post('/cities/search')
       .send(filters)
       .expect(200, [cityWithoutRelations]);
 
@@ -307,11 +302,13 @@ describe('Backend HTTP API', () => {
   });
 
   it('ignores blank search filters and keeps the supplied country', async () => {
-    await new request.Test(app.getHttpServer(), 'QUERY', '/cities/search')
+    await request(app.getHttpServer())
+      .post('/cities/search')
       .send({ name: '', countryCode: 'RU' })
       .expect(200, [cityWithoutRelations]);
 
-    await new request.Test(app.getHttpServer(), 'QUERY', '/cities/search')
+    await request(app.getHttpServer())
+      .post('/cities/search')
       .send({ name: '  ', countryCode: '', page: '', pageSize: '' })
       .expect(200, [cityWithoutRelations]);
 
@@ -320,15 +317,14 @@ describe('Backend HTTP API', () => {
   });
 
   it('searches with an empty body or without a body', async () => {
-    await new request.Test(app.getHttpServer(), 'QUERY', '/cities/search')
+    await request(app.getHttpServer())
+      .post('/cities/search')
       .send({})
       .expect(200, [cityWithoutRelations]);
 
-    await new request.Test(
-      app.getHttpServer(),
-      'QUERY',
-      '/cities/search',
-    ).expect(200, [cityWithoutRelations]);
+    await request(app.getHttpServer())
+      .post('/cities/search')
+      .expect(200, [cityWithoutRelations]);
 
     expect(cityRepository.search).toHaveBeenNthCalledWith(1, {}, false);
     expect(cityRepository.search).toHaveBeenNthCalledWith(2, {}, false);
@@ -338,7 +334,8 @@ describe('Backend HTTP API', () => {
     { countryCode: 'RU', page: 0 },
     { countryCode: 'RU', pageSize: 0 },
   ])('rejects invalid search parameters', async (filters) => {
-    await new request.Test(app.getHttpServer(), 'QUERY', '/cities/search')
+    await request(app.getHttpServer())
+      .post('/cities/search')
       .send(filters)
       .expect(400);
 
