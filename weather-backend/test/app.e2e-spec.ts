@@ -26,6 +26,7 @@ describe('Backend HTTP API', () => {
     del: vi.fn((key: string) => Promise.resolve(Number(cachedData.delete(key)))),
   };
   const authConfig = {
+    NODE_ENV: 'production',
     AUTH_USERNAME: 'weather-test',
     AUTH_PASSWORD: 'test-password',
     APPLICATION_SALT: 'test-signing-key',
@@ -119,6 +120,27 @@ describe('Backend HTTP API', () => {
 
     expect(debug).not.toHaveBeenCalled();
     expect(info).not.toHaveBeenCalled();
+  });
+
+  it('logs in and out with a session cookie over HTTP in production', async () => {
+    const agent = request.agent(app.getHttpServer());
+    const { AUTH_USERNAME: username, AUTH_PASSWORD: password } = authConfig;
+    const login = await agent
+      .post('/auth/login')
+      .auth(username, password)
+      .expect(204);
+
+    expect(login.get('Set-Cookie')?.[0]).toMatch(/^access_token=/);
+    expect(login.get('Set-Cookie')?.[0]).not.toMatch(/;\s*Secure\b/i);
+
+    await agent.get('/auth/me').expect(204);
+
+    const logout = await agent.post('/auth/logout').expect(204);
+
+    expect(logout.get('Set-Cookie')?.[0]).toMatch(/^access_token=;/);
+    expect(logout.get('Set-Cookie')?.[0]).not.toMatch(/;\s*Secure\b/i);
+
+    await agent.get('/auth/me').expect(403);
   });
 
   it('GET /auth/me returns no content for a valid session', async () => {

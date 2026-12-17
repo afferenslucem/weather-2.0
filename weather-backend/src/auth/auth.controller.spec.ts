@@ -10,10 +10,9 @@ describe('AuthController', () => {
     AUTH_USERNAME: 'weather-test',
     AUTH_PASSWORD: 'pass:word',
     APPLICATION_SALT: 'test-signing-key',
-    NODE_ENV: 'production',
   });
   const jwt = new JwtService();
-  const controller = new AuthController(new AuthService(config, jwt), config);
+  const controller = new AuthController(new AuthService(config, jwt));
 
   it('sets an expiring cookie with a signed JWT and clears it on logout', () => {
     const cookie = vi.fn();
@@ -25,8 +24,7 @@ describe('AuthController', () => {
 
     const options = {
       httpOnly: true,
-      secure: true,
-      sameSite: 'lax',
+        sameSite: 'lax',
       path: '/',
     };
 
