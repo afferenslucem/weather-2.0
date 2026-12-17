@@ -18,6 +18,10 @@ src/
   city/             City lookup and search with saved coordinates
     domain/         City DTOs and Zod schemas
     services/       City service and repository
+  suggestion/       Published city suggestions and admin endpoints
+  redis/            Redis connection provider
+  cache/            Shared Redis-backed cache service
+  logging/          Request logging and request context
   health-check/     Health endpoint
   weather/          Current weather and five-day forecast by saved city ID
     domain/         Public weather response DTOs
@@ -33,18 +37,19 @@ test/               HTTP end-to-end tests
 ## Method decomposition
 
 - Keep controller handlers, guard entry points, and service methods readable as a sequence of named operations. Extract a cohesive block into a private method when it has its own purpose, such as loading configuration, parsing input, or checking a precondition. Name the method for what it does.
-- Keep the implementation and its related checks together. For example, `readBasicAuthHeader()` matches, decodes, and validates the Base64 header. `readTokenFromCookie()` extracts the JWT from the cookie header. `checkToken()` verifies the token and raises `UnauthorizedException` on failure.
+- Keep the implementation and its related checks together. `readBasicAuthHeader()` matches, decodes, and validates the Base64 header. `hasValidSession()` finds the JWT in the cookie header and delegates verification to `verifyToken()`. `AuthGuard` returns `401` for invalid sessions, while `GET /auth/me` returns `403`.
 - Keep related configuration values in a typed structure. Load stable values through a named method called by the constructor, as `AuthService` does with `loadCredentials()`. Give configuration validation its own method, such as `readSigningConfig()`.
 - For a stable derived value that may be needed repeatedly, use a private cache field and a getter that computes it on first access. `expectedCredentialsHash` caches the configured credentials hash for the lifetime of the service. The hash of submitted credentials is calculated per request.
-- Write `public` explicitly on public class methods and getters. Declare return types explicitly, including `void` and `Promise<void`.
+- Write `public` explicitly on public class methods and getters. Declare return types explicitly, including `void` and `Promise<void>`.
 - Separate statements inside blocks with blank lines. Group related variable declarations and calls. Add a blank line before a return, a control-flow statement, a class declaration, or a standalone statement that creates an instance when another statement precedes it.
 
 ## Configuration and HTTP
 
 - Read application settings through `ConfigService` and validate them in `src/config/environment.ts`. The app loads `.env` from the repository root. Update `dev.example` and the backend environment in `docker-compose.yml` when adding settings those entry points need.
 - Use feature-local Zod schemas with `StandardSchemaValidationPipe`, for example `@Body({ schema })` and `@Param('id', { schema })`.
-- Use TypeORM migrations for schema changes. The app has automatic schema synchronization disabled. Run existing migrations with `npm run migration:run`.
-- `POST /auth/login` reads Basic Auth credentials configured through `AUTH_USERNAME` and `AUTH_PASSWORD`. `JwtService` from `@nestjs/jwt` signs and verifies tokens with `APPLICATION_SALT`. Login sets the `access_token` cookie and `POST /auth/logout` clears it.
+- Use TypeORM migrations for schema changes. The app has automatic schema synchronization disabled. Run existing migrations with `npm run migration:run`. In Docker, `start.sh` runs migrations and the city import before starting the API.
+- `POST /cities/search` accepts search filters in a JSON body and the optional `withRelations` URL parameter. A successful search returns `200`.
+- `POST /auth/login` reads Basic Auth credentials configured through `AUTH_USERNAME` and `AUTH_PASSWORD`. `JwtService` from `@nestjs/jwt` signs and verifies tokens with `APPLICATION_SALT`. Login sets the `access_token` cookie, `GET /auth/me` checks it, and `POST /auth/logout` clears it. The production image sets `NODE_ENV=production`, which enables the cookie's `Secure` flag and requires HTTPS for browser sessions.
 - To protect a controller, import `AuthModule` into its feature module and apply `@UseGuards(AuthGuard)` to the controller. Mark individual public handlers on guarded controllers with `@Public()`.
 
 ## Weather integration

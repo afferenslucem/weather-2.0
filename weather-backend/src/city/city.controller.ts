@@ -1,9 +1,11 @@
 import {
   Body,
   Controller,
+  HttpCode,
+  HttpStatus,
   Inject,
+  Post,
   Query,
-  QueryMethod,
 } from '@nestjs/common';
 import {
   citySearchSchema,
@@ -17,7 +19,8 @@ import { CityService } from './services/index.ts';
 export class CityController {
   constructor(@Inject(CityService) private readonly cities: CityService) {}
 
-  @QueryMethod('search')
+  @Post('search')
+  @HttpCode(HttpStatus.OK)
   public search(
     @Body({ schema: citySearchSchema }) filters: CitySearchDTO,
     @Query('withRelations', { schema: withRelationsSchema })
