@@ -49,7 +49,7 @@ test/               HTTP end-to-end tests
 - Use feature-local Zod schemas with `StandardSchemaValidationPipe`, for example `@Body({ schema })` and `@Param('id', { schema })`.
 - Use TypeORM migrations for schema changes. The app has automatic schema synchronization disabled. Run existing migrations with `npm run migration:run`. In Docker, `start.sh` runs migrations and the city import before starting the API.
 - `POST /cities/search` accepts search filters in a JSON body and the optional `withRelations` URL parameter. A successful search returns `200`.
-- `POST /auth/login` reads Basic Auth credentials configured through `AUTH_USERNAME` and `AUTH_PASSWORD`. `JwtService` from `@nestjs/jwt` signs and verifies tokens with `APPLICATION_SALT`. Login sets the `access_token` cookie, `GET /auth/me` checks it, and `POST /auth/logout` clears it. The production image sets `NODE_ENV=production`, which enables the cookie's `Secure` flag and requires HTTPS for browser sessions.
+- `POST /auth/login` reads Basic Auth credentials configured through `AUTH_USERNAME` and `AUTH_PASSWORD`. `JwtService` from `@nestjs/jwt` signs and verifies tokens with `APPLICATION_SALT`. Login sets the `access_token` cookie, `GET /auth/me` checks it, and `POST /auth/logout` clears it. The cookie works over HTTP in production and uses the `HttpOnly` and `SameSite=Lax` attributes.
 - To protect a controller, import `AuthModule` into its feature module and apply `@UseGuards(AuthGuard)` to the controller. Mark individual public handlers on guarded controllers with `@Public()`.
 
 ## Weather integration

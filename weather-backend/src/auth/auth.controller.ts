@@ -10,26 +10,19 @@ import {
   Res,
   UnauthorizedException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import type { CookieOptions, Response } from 'express';
 import { authCookieName, tokenLifetimeSeconds } from './domain/index.ts';
 import { AuthService } from './services/index.ts';
 
 @Controller('auth')
 export class AuthController {
-  private readonly cookieOptions: CookieOptions;
+  private readonly cookieOptions: CookieOptions = {
+    httpOnly: true,
+    sameSite: 'lax',
+    path: '/',
+  };
 
-  constructor(
-    private readonly auth: AuthService,
-    config: ConfigService,
-  ) {
-    this.cookieOptions = {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: config.get<string>('NODE_ENV') === 'production',
-      path: '/',
-    };
-  }
+  constructor(private readonly auth: AuthService) {}
 
   @Post('login')
   @HttpCode(HttpStatus.NO_CONTENT)
